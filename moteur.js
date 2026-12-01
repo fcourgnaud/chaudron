@@ -222,6 +222,47 @@ function majSaisieSorcieres() {
   }
 }
 
+/* ---------- TEST DES QR CODES (option de test) ----------
+   On scanne les cartes une par une : chaque carte reconnue s'allume, avec son nom.
+   Un code inconnu ou mal imprimé est signalé. */
+const TestQR = {
+  vus: new Set(),
+  cartes() { return [...INGREDIENTS.map(i => ({ code: codeQR(i.n), nom: i.nom, img: `images/cartes-ingredients/${encodeURIComponent(i.nom.normalize('NFC'))}.jpg` })),
+    ...POUVOIRS.map((p, k) => ({ code: CONFIG.prefixeQR + 'P' + (k + 1), nom: p.nom, emoji: p.emoji }))]; },
+  ouvrir() {
+    debloquerAudio(); this.vus.clear(); this.dessiner();
+    $('#test-dernier').textContent = 'Montre les cartes une par une à la caméra.'; $('#test-dernier').className = 'test-dernier';
+    montrer('ecran-test-qr');
+    $('#test-video').appendChild($('#video'));                // on voit ce que voit la caméra
+    Camera.test = T => this.lu(T); Camera.demarrer();
+  },
+  fermer() {
+    Camera.test = null; Camera.arreter();
+    $('#oeil').prepend($('#video'));
+    montrer('ecran-preparation');
+  },
+  dessiner() {
+    const c = this.cartes();
+    $('#test-grille').innerHTML = c.map(x => `<div class="test-carte${this.vus.has(x.code) ? ' ok' : ''}" data-code="${x.code}">
+      ${x.img ? `<img src="${x.img}" alt="" loading="lazy">` : `<span class="emoji">${x.emoji}</span>`}<small>${x.code.replace(CONFIG.prefixeQR, '')}</small></div>`).join('');
+    $('#test-compte').textContent = `${this.vus.size} / ${c.length}`;
+  },
+  lu(T) {
+    const x = this.cartes().find(c => c.code === T.replace(/\s+/g, ''));
+    const d = $('#test-dernier');
+    if (!x) { Sons.jouer('pschitt'); d.className = 'test-dernier erreur'; d.textContent = `Code inconnu : « ${T} »`; return; }
+    Sons.jouer('scan');
+    const deja = this.vus.has(x.code); this.vus.add(x.code); this.dessiner();
+    d.className = 'test-dernier ' + (deja ? 'deja' : 'bon');
+    d.textContent = `${x.code.replace(CONFIG.prefixeQR, '')} · ${x.nom}${deja ? ' (déjà lue)' : ''}`;
+    const el = document.querySelector(`.test-carte[data-code="${x.code}"]`); if (el) { el.classList.add('flash'); el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    if (this.vus.size === this.cartes().length) { d.className = 'test-dernier bon'; d.textContent = '✓ Les 30 cartes ont été lues !'; }
+  },
+};
+$('#btn-test-qr').onclick = () => TestQR.ouvrir();
+$('#test-retour').onclick = () => TestQR.fermer();
+$('#test-recommencer').onclick = () => { TestQR.vus.clear(); TestQR.dessiner(); $('#test-dernier').className = 'test-dernier'; $('#test-dernier').textContent = 'Montre les cartes une par une à la caméra.'; };
+
 $('#btn-allumer').onclick = () => { debloquerAudio(); demarrerPartie(); };
 
 /* ---------- 3. PARTIE : MANCHES ET TOURS ---------- */
@@ -1616,7 +1657,7 @@ window.FondMagique = FondMagique;
 
 /* ---------- 12. CAMÉRA ET QR CODES ---------- */
 const Camera = {
-  flux: null, actif: false, dernier: '', quand: 0, tour: 0, detecteur: null,
+  flux: null, actif: false, dernier: '', quand: 0, tour: 0, detecteur: null, generation: 0, garde: null, test: null,
   async demarrer() {
     $('#oeil').hidden = false; $('#oeil-etat').textContent = '…';
     try {
@@ -1627,13 +1668,28 @@ const Camera = {
       const v = $('#video'); v.srcObject = this.flux; await v.play();
       // détecteur intégré au téléphone quand il existe (Android) : plus rapide et plus fiable que jsQR
       try { if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('qr_code')) this.detecteur = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {}
-      $('#oeil-etat').textContent = ''; this.actif = true; this.boucle();
+      $('#oeil-etat').textContent = ''; this.actif = true; this.boucle(++this.generation);
+      this.surveiller();
     } catch (e) {
       $('#oeil').hidden = true;
       $('#consigne').innerHTML = 'Pas de caméra : touche ✋ pour choisir les ingrédients';
     }
   },
-  arreter() { this.actif = false; if (this.flux) this.flux.getTracks().forEach(t => t.stop()); this.flux = null; },
+  arreter() { this.actif = false; this.generation++; clearInterval(this.garde); this.garde = null; if (this.flux) this.flux.getTracks().forEach(t => t.stop()); this.flux = null; },
+  // La caméra peut s'arrêter toute seule (téléphone collé à l'oreille, appel, autre app…) : on la relance.
+  surveiller() {
+    clearInterval(this.garde);
+    this.garde = setInterval(async () => {
+      if (!this.actif || document.visibilityState !== 'visible') return;
+      const piste = this.flux && this.flux.getVideoTracks()[0], v = $('#video');
+      if (!piste || piste.readyState === 'ended' || piste.muted && Date.now() - (this.vueA || 0) > 4000) { this.relancer(); return; }
+      if (v.paused) { try { await v.play(); } catch (e) {} }
+    }, 2000);
+  },
+  async relancer() {
+    if (this.enRelance) return; this.enRelance = true;
+    this.arreter(); try { await this.demarrer(); } finally { this.enRelance = false; }
+  },
   /* jsQR : à chaque image, une « passe » différente, pour lire les cartes de près, de loin et dans le noir.
      zone = part de l'image analysée (1 = toute l'image), centre = où la prendre, w = largeur analysée.
      Une petite zone analysée en grand = un zoom (cartes loin) ; toute l'image en petit = cartes très près ou floues. */
@@ -1681,18 +1737,25 @@ const Camera = {
       d[i] = d[i + 1] = d[i + 2] = g;
     }
   },
-  async boucle() {
-    if (!this.actif) return;
+  async boucle(gen) {
+    if (!this.actif || gen !== this.generation) return;      // une seule boucle à la fois
     const v = $('#video');
-    if (v.readyState >= 2 && v.videoWidth) {
-      let txt = null;
-      try {
-        if (this.detecteur && this.tour % 2 === 0) { this.tour++; const r = await this.detecteur.detect(v); txt = r[0] && r[0].rawValue; }
-        else if (window.jsQR) txt = this.lireJsQR(v);
-      } catch (e) { if (window.jsQR) txt = this.lireJsQR(v); }
-      if (txt) this.lu(txt.trim());
-    }
-    setTimeout(() => requestAnimationFrame(() => this.boucle()), 50);
+    try {
+      if (v.readyState >= 2 && v.videoWidth) {
+        this.vueA = Date.now();
+        let txt = null;
+        try {
+          if (this.detecteur && this.tour % 2 === 0) {
+            this.tour++;
+            // le détecteur du téléphone peut rester bloqué : on ne l'attend pas plus d'une seconde
+            const r = await Promise.race([this.detecteur.detect(v), new Promise(ok => setTimeout(() => ok(null), 1000))]);
+            txt = r && r[0] && r[0].rawValue;
+          } else if (window.jsQR) txt = this.lireJsQR(v);
+        } catch (e) { try { if (window.jsQR) txt = this.lireJsQR(v); } catch (e2) {} }
+        if (txt) this.lu(txt.trim());
+      }
+    } catch (e) { console.warn('Lecture de carte :', e); }     // une erreur ne doit jamais arrêter la caméra
+    setTimeout(() => requestAnimationFrame(() => this.boucle(gen)), 50);
   },
   lu(txt) {
     const now = Date.now();
@@ -1701,6 +1764,7 @@ const Camera = {
     const T = txt.toUpperCase();
     if (!T.startsWith(CONFIG.prefixeQR)) return;
     $('#oeil').classList.add('lu'); setTimeout(() => $('#oeil').classList.remove('lu'), 400);
+    if (this.test) return this.test(T);                  // écran de test des QR codes
     Veille.activite();
     if (ecranDePassage()) return;
     const p = T.match(/-P(\d)\s*$/);                    // carte pouvoir : CHAUDRON-P1 … CHAUDRON-P6

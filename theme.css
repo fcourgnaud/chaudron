@@ -1070,3 +1070,25 @@ body.eclairage::after { opacity: 1; }
 .scene.expert .reponses-expert { position: static; height: auto; margin: 12px 0 0; display: flex; justify-content: center; align-items: flex-start; gap: 12px; }
 .scene.expert .reponses-expert figure { width: auto; }
 .scene.expert .reponses-expert img { width: calc(var(--lc, 100px) * .72); height: calc(var(--lc, 100px) * .72); max-width: 80px; max-height: 80px; object-fit: contain; }
+
+/* --- 6.8.0 : écran de test des QR codes --- */
+.bouton-test { margin-top: 8px; width: 100%; padding: 11px; border-radius: 8px; border: 1px dashed rgba(233, 184, 102, .6); background: rgba(22, 5, 11, .55);
+  color: var(--creme); font-family: var(--police-ui); font-size: .8rem; letter-spacing: .05em; cursor: pointer; }
+#ecran-test-qr { gap: 12px; overflow-y: auto; }
+#ecran-test-qr > * { flex-shrink: 0; }
+.test-haut { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: center; }
+.test-video { width: 120px; height: 120px; border-radius: 12px; overflow: hidden; background: #000; box-shadow: 0 0 0 2px #d9a35a; }
+.test-video video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+.test-compte { font-family: var(--police-titre); font-size: 2.2rem; color: var(--or-maquette, #e9b866); line-height: 1; }
+.test-dernier { margin-top: 6px; font-family: var(--police-texte); font-size: 1.1rem; line-height: 1.2; color: var(--creme); }
+.test-dernier.bon { color: #9fe39f; } .test-dernier.deja { color: var(--or-clair, #ffd48a); } .test-dernier.erreur { color: #ff9b8a; }
+.test-grille { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.test-carte { position: relative; aspect-ratio: 63 / 88; border-radius: 5px; overflow: hidden; background: #2a0b14; display: grid; place-items: center;
+  opacity: .35; filter: grayscale(1); transition: opacity .2s, filter .2s; }
+.test-carte img { width: 100%; height: 100%; object-fit: cover; }
+.test-carte .emoji { font-size: 1.6rem; }
+.test-carte small { position: absolute; right: 2px; bottom: 2px; padding: 0 3px; border-radius: 3px; background: rgba(0,0,0,.7); color: #fff; font-family: var(--police-ui); font-size: .55rem; }
+.test-carte.ok { opacity: 1; filter: none; box-shadow: 0 0 0 2px #6fd46f; }
+.test-carte.ok::after { content: '✓'; position: absolute; top: 2px; left: 3px; color: #6fd46f; font-weight: 700; text-shadow: 0 1px 2px #000; }
+.test-carte.flash { animation: flash-test .6s ease; }
+@keyframes flash-test { 30% { transform: scale(1.15); } }

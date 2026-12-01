@@ -9,9 +9,13 @@
      X = grosse refonte, Y = nouvelle fonction, Z = petite correction
    ========================================================= */
 
-const VERSION = { numero: '6.7.3', date: '2026-11-13' };
+const VERSION = { numero: '6.8.0', date: '2026-12-01' };
 
 const HISTORIQUE = [
+  { numero: '6.8.0', date: '2026-12-01', nouveautes: [
+    "Caméra plus solide : une erreur pendant la lecture d'une carte (par exemple après une carte pouvoir) ne peut plus arrêter la caméra, et l'app relance la caméra toute seule si le téléphone la coupe (téléphone collé à l'oreille, appel…).",
+    "Nouvelle option de test (Préparation › Sortilèges) : « Tester les QR codes des cartes », pour vérifier les 30 cartes en les scannant une par une.",
+  ]},
   { numero: '6.7.3', date: '2026-11-13', nouveautes: [
     "Le chaudron ne dit plus la phrase des ingrédients instables en début de manche : la partie enchaîne directement. Le rappel reste affiché en bas de sa boîte de dialogue.",
   ]},
