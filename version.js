@@ -9,9 +9,12 @@
      X = grosse refonte, Y = nouvelle fonction, Z = petite correction
    ========================================================= */
 
-const VERSION = { numero: '6.9.0', date: '2026-12-01' };
+const VERSION = { numero: '6.9.1', date: '2026-12-01' };
 
 const HISTORIQUE = [
+  { numero: '6.9.1', date: '2026-12-01', nouveautes: [
+    "Le bouton « Tester les QR codes des cartes » est maintenant bien visible sur l'écran de préparation, juste au-dessus de « Commencer la quête » (il était caché au fond des options).",
+  ]},
   { numero: '6.9.0', date: '2026-12-01', nouveautes: [
     "Moins gourmande en batterie : la caméra filme à 15 images/s et n'analyse vite que quand on attend une carte (sinon toutes les 0,6 s), le fond tourne à 24 images/s, rien n'est dessiné pendant la veille ni quand la fumée est cachée.",
     "Nouvelle option « Économie de batterie » (⚙ et options de jeu) : fond fixe qui ne bouge que pour changer de couleur, sans bulles. Elle s'active toute seule sous 20 % de batterie (Android).",

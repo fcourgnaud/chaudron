@@ -1096,3 +1096,4 @@ body.eclairage::after { opacity: 1; }
 /* --- 6.9.0 : économie de batterie : pas d'animations décoratives --- */
 html.eco .perso-titre, html.eco .veille-lune { animation: none !important; }
 html.eco #bulles-magiques { display: none; }
+#ecran-preparation > .bouton-test { margin: 0; flex-shrink: 0; }
