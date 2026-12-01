@@ -1022,12 +1022,14 @@ $('#btn-options').onclick = () => {
       <label class="interrupteur"><input type="checkbox" id="o-musique" ${Musique.actif ? 'checked' : ''}><span><b>Musique</b><small>Musique de la manche</small></span></label>
       <label class="interrupteur"><input type="checkbox" id="o-ambiance" ${Ambiance.actif ? 'checked' : ''}><span><b>Ambiance</b><small>Bouillonnement et feu de bois</small></span></label>
       <label class="interrupteur"><input type="checkbox" id="o-eclairage" ${Eclairage.actif ? 'checked' : ''}><span><b>Éclairer les cartes</b><small>Dans le noir, l'écran s'éclaire pour lire les QR codes</small></span></label>
+      <label class="interrupteur"><input type="checkbox" id="o-eco" ${Batterie.eco ? 'checked' : ''}><span><b>Économie de batterie</b><small>Fond fixe, sans bulles${Batterie.auto ? ' · activée : batterie faible' : ''}</small></span></label>
     </div>
     <div class="actions"><button class="bouton-annonce" id="o-grimoire">Grimoire</button><button class="bouton-or" id="o-fermer">Fermer</button></div>`);
   $('#o-voix').onchange = e => { S.voix = e.target.checked; $('#opt-voix').checked = S.voix; if (!S.voix) Voix.arreter(); };
   $('#o-musique').onchange = e => { debloquerAudio(); $('#opt-musique').checked = e.target.checked; e.target.checked ? Musique.demarrer() : Musique.arreter(); };
   $('#o-ambiance').onchange = e => { debloquerAudio(); $('#opt-ambiance').checked = e.target.checked; e.target.checked ? Ambiance.demarrer() : Ambiance.arreter(); majBoutonAmbiance(); };
   $('#o-eclairage').onchange = e => { Eclairage.actif = e.target.checked; if (!Eclairage.actif) Eclairage.regler(false); };
+  $('#o-eco').onchange = e => { Batterie.regler(e.target.checked); $('#opt-eco').checked = e.target.checked; };
   $('#o-grimoire').onclick = () => { fermerFenetre(); ouvrirTiroir('#tiroir-grimoire'); };
   $('#o-fermer').onclick = fermerFenetre;
 };
@@ -1458,6 +1460,30 @@ async function parlerVraiment(texte, fichier) {
   });
 }
 
+/* ---------- ÉCONOMIE DE BATTERIE ----------
+   Option dans ⚙ et dans les options de jeu. Elle s'allume toute seule quand la batterie
+   descend sous 20 % (téléphones Android). Avec elle : fond fixe (il ne bouge que pour changer
+   de couleur), pas de bulles, et la caméra analyse moins souvent. */
+const Batterie = {
+  choix: null, auto: false,
+  get eco() { return this.choix === null ? this.auto : this.choix; },
+  regler(oui) { this.choix = oui; try { localStorage.setItem('chaudron-eco', oui ? '1' : '0'); } catch (e) {} document.documentElement.classList.toggle('eco', this.eco); const c = document.getElementById('opt-eco'); if (c) c.checked = this.eco; },
+  async init() {
+    try { const v = localStorage.getItem('chaudron-eco'); if (v !== null) this.choix = v === '1'; } catch (e) {}
+    try {
+      if (navigator.getBattery) {
+        const b = await navigator.getBattery();
+        const maj = () => { this.auto = !b.charging && b.level <= .2; document.documentElement.classList.toggle('eco', this.eco); };
+        b.addEventListener('levelchange', maj); b.addEventListener('chargingchange', maj); maj();
+      }
+    } catch (e) {}
+    document.documentElement.classList.toggle('eco', this.eco);
+  },
+};
+Batterie.init();
+$('#opt-eco').checked = Batterie.eco;
+$('#opt-eco').onchange = e => Batterie.regler(e.target.checked);
+
 /* ---------- 11. FUMÉE ANIMÉE ---------- */
 const Fumee = (() => {
   const cv = $('#fumee'), ctx = cv.getContext('2d'); let parts = [];
@@ -1490,8 +1516,8 @@ const Fumee = (() => {
       ctx.globalAlpha = 1;
       parts = parts.filter(p => p.vie > 0 && p.y > -p.r);
       if (parts.length > 450) parts.splice(0, parts.length - 450);
-    }
-    requestAnimationFrame(boucle);
+      requestAnimationFrame(boucle);
+    } else setTimeout(boucle, 600);           // fumée cachée : on vérifie de temps en temps, sans rien dessiner
   })();
   return obj;
 })();
@@ -1627,27 +1653,33 @@ void main(){
 
   addEventListener('resize', taille); taille();
   for (let i = 0; i < 18; i++) { nouvelleBulle(); bulles[bulles.length - 1].vie = Math.random() * .8; }
-  const t0 = performance.now(); let avant = t0;
+  const t0 = performance.now(); let avant = t0, tFond = t0, dejaDessine = false;
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
   (function boucle(now) {
     now = now || performance.now();
-    if (now - avant < 31) { requestAnimationFrame(boucle); return; }   // 30 images/s : bien assez pour un fond, deux fois moins de calcul
+    const eco = Batterie.eco;
+    if (now - avant < (eco ? 66 : 41)) { requestAnimationFrame(boucle); return; }   // 24 images/s (15 en économie)
     const dt = Math.min(70, now - avant) / 1000; avant = now;
-    if (!document.hidden) {
+    if (!document.hidden && !(window.Veille && Veille.endormie)) {
       front = Math.min(2, front + dt * .42);
       const cp = enJeu ? cible : 0, cs = enJeu ? cibleSat : 1;
       potion += (cp - potion) * Math.min(1, dt * 1.6);
       sat += (cs - sat) * Math.min(1, dt * 1.6);
       vague = Math.max(0, vague - dt * .35);
-      if (pret) {
-        const sec = calme ? 0 : (now - t0) / 1000;
+      // en économie, le tourbillon est figé : on ne redessine que pendant un changement de couleur
+      const bouge = !eco || Math.abs(cp - potion) > .003 || Math.abs(cs - sat) > .003 || front < 2 || vague > 0 || !dejaDessine;
+      if (pret && bouge) {
+        dejaDessine = true;
+        if (!eco) tFond = now;
+        const sec = calme ? 0 : (tFond - t0) / 1000;
         gl.uniform1i(U.img, 0); gl.uniform1f(U.t, sec % 1256.637); gl.uniform1f(U.angle, (sec * .05) % 6.283185);
         gl.uniform1f(U.aspect, cv.width / cv.height);
         gl.uniform1f(U.front, front); gl.uniform1f(U.potion, potion); gl.uniform1f(U.sat, sat); gl.uniform1f(U.vague, vague);
         gl.uniform3fv(U.coulA, A); gl.uniform3fv(U.coulB, B);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
-      if (!calme) dessinerBulles(dt, potion > .1 ? B : [1, .85, .8]);
+      if (!calme && !eco) dessinerBulles(dt, potion > .1 ? B : [1, .85, .8]);
+      else if (bulles.length || eclats.length) { bulles = []; eclats = []; bx.clearRect(0, 0, BW, BH); }
     }
     requestAnimationFrame(boucle);
   })();
@@ -1662,7 +1694,7 @@ const Camera = {
     $('#oeil').hidden = false; $('#oeil-etat').textContent = '…';
     try {
       // meilleure image : 1280 × 720 si possible, mise au point continue
-      this.flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      this.flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 15, max: 24 } }, audio: false });
       const piste = this.flux.getVideoTracks()[0];
       try { await piste.applyConstraints({ advanced: [{ focusMode: 'continuous' }, { exposureMode: 'continuous' }] }); } catch (e) {}
       const v = $('#video'); v.srcObject = this.flux; await v.play();
@@ -1755,7 +1787,14 @@ const Camera = {
         if (txt) this.lu(txt.trim());
       }
     } catch (e) { console.warn('Lecture de carte :', e); }     // une erreur ne doit jamais arrêter la caméra
-    setTimeout(() => requestAnimationFrame(() => this.boucle(gen)), 50);
+    setTimeout(() => requestAnimationFrame(() => this.boucle(gen)), this.delai());
+  },
+  // Analyser une image coûte de la batterie : vite quand on attend une carte, lentement le reste du temps
+  delai() {
+    const attend = this.test || (window.S && (S.question || (S.phase === 'brassage' && S.brassage.length < S.max)))
+      && !$('#rideau').classList.contains('visible') && !$('#fenetre').classList.contains('visible');
+    if (this.test || S.question) return Batterie.eco ? 90 : 50;
+    return attend ? (Batterie.eco ? 90 : 50) : 600;
   },
   lu(txt) {
     const now = Date.now();
