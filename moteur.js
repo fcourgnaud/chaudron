@@ -1917,6 +1917,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ---------- 14. LANCEMENT ---------- */
 // copie le dessin du chaudron partout où il y a [data-chaudron] (avec des id uniques)
 $$('[data-chaudron]').forEach((el, k) => { el.innerHTML = $('#modele-chaudron').innerHTML.replace(/(g-corps|g-potion|clip-potion)/g, `$1-${k}`); });
+// La Pleine Lune est désactivée pour l'instant (même si l'ancien accueil est encore en mémoire)
+$$('[data-mode="lune"]').forEach(b => b.hidden = true);
 majSaisieSorcieres();
 Perso.charger();
 poseAccueil();

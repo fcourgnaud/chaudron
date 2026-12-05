@@ -9,9 +9,12 @@
      X = grosse refonte, Y = nouvelle fonction, Z = petite correction
    ========================================================= */
 
-const VERSION = { numero: '7.0.1', date: '2026-12-05' };
+const VERSION = { numero: '7.0.2', date: '2026-12-05' };
 
 const HISTORIQUE = [
+  { numero: '7.0.2', date: '2026-12-05', nouveautes: [
+    "La Pleine Lune reste cachée même si le téléphone garde en mémoire l'ancien écran d'accueil.",
+  ]},
   { numero: '7.0.1', date: '2026-12-05', nouveautes: [
     "La Pleine Lune est désactivée pour l'instant : elle n'apparaît plus dans le menu de l'accueil.",
   ]},
