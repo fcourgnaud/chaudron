@@ -1014,6 +1014,7 @@ function ouvrirTiroir(id) { $(id).classList.add('ouvert'); }
 function fermerTiroirs() { $$('.tiroir').forEach(t => t.classList.remove('ouvert')); }
 $$('.tiroir').forEach(t => t.addEventListener('click', e => { if (e.target === t || e.target.closest('[data-fermer]')) fermerTiroirs(); }));
 $('#btn-grimoire').onclick = () => ouvrirTiroir('#tiroir-grimoire');
+$('#btn-regles').onclick = () => { $('#tiroir-regles .tiroir-boite').scrollTop = 0; ouvrirTiroir('#tiroir-regles'); };
 // ⚙ : couper ou remettre les voix, la musique et l'ambiance pendant la partie
 $('#btn-options').onclick = () => {
   fenetre(`<h2>Options</h2>
@@ -1024,13 +1025,14 @@ $('#btn-options').onclick = () => {
       <label class="interrupteur"><input type="checkbox" id="o-eclairage" ${Eclairage.actif ? 'checked' : ''}><span><b>Éclairer les cartes</b><small>Dans le noir, l'écran s'éclaire pour lire les QR codes</small></span></label>
       <label class="interrupteur"><input type="checkbox" id="o-eco" ${Batterie.eco ? 'checked' : ''}><span><b>Économie de batterie</b><small>Fond fixe, sans bulles${Batterie.auto ? ' · activée : batterie faible' : ''}</small></span></label>
     </div>
-    <div class="actions"><button class="bouton-annonce" id="o-grimoire">Grimoire</button><button class="bouton-or" id="o-fermer">Fermer</button></div>`);
+    <div class="actions"><button class="bouton-annonce" id="o-regles">Règles</button><button class="bouton-annonce" id="o-grimoire">Grimoire</button><button class="bouton-or" id="o-fermer">Fermer</button></div>`);
   $('#o-voix').onchange = e => { S.voix = e.target.checked; $('#opt-voix').checked = S.voix; if (!S.voix) Voix.arreter(); };
   $('#o-musique').onchange = e => { debloquerAudio(); $('#opt-musique').checked = e.target.checked; e.target.checked ? Musique.demarrer() : Musique.arreter(); };
   $('#o-ambiance').onchange = e => { debloquerAudio(); $('#opt-ambiance').checked = e.target.checked; e.target.checked ? Ambiance.demarrer() : Ambiance.arreter(); majBoutonAmbiance(); };
   $('#o-eclairage').onchange = e => { Eclairage.actif = e.target.checked; if (!Eclairage.actif) Eclairage.regler(false); };
   $('#o-eco').onchange = e => { Batterie.regler(e.target.checked); $('#opt-eco').checked = e.target.checked; };
   $('#o-grimoire').onclick = () => { fermerFenetre(); ouvrirTiroir('#tiroir-grimoire'); };
+  $('#o-regles').onclick = () => { fermerFenetre(); $('#tiroir-regles .tiroir-boite').scrollTop = 0; ouvrirTiroir('#tiroir-regles'); };
   $('#o-fermer').onclick = fermerFenetre;
 };
 $('#btn-main').onclick = () => { majEtagere(); ouvrirTiroir('#tiroir-main'); };

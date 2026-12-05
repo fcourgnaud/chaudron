@@ -9,9 +9,12 @@
      X = grosse refonte, Y = nouvelle fonction, Z = petite correction
    ========================================================= */
 
-const VERSION = { numero: '6.9.1', date: '2026-12-01' };
+const VERSION = { numero: '7.0.0', date: '2026-12-05' };
 
 const HISTORIQUE = [
+  { numero: '7.0.0', date: '2026-12-05', nouveautes: [
+    "Les règles illustrées du Concours sont dans l'app : bouton « Règles du Concours » sur l'écran de préparation, et bouton « Règles » dans ⚙ pendant la partie.",
+  ]},
   { numero: '6.9.1', date: '2026-12-01', nouveautes: [
     "Le bouton « Tester les QR codes des cartes » est maintenant bien visible sur l'écran de préparation, juste au-dessus de « Commencer la quête » (il était caché au fond des options).",
   ]},

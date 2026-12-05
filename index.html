@@ -95,6 +95,7 @@
   </details>
 
   <!-- option de test : vérifier les QR codes des cartes une par une -->
+  <button type="button" class="bouton-test" id="btn-regles">📜 Règles du Concours</button>
   <button type="button" class="bouton-test" id="btn-test-qr">🧪 Tester les QR codes des cartes</button>
 
   <button class="bouton-or grand" id="btn-allumer">✦ Commencer la quête ✦</button>
@@ -183,6 +184,76 @@
 </section>
 
 <!-- ==================== TIROIRS ==================== -->
+<!-- les règles illustrées du Concours (préparation, et ⚙ pendant la partie) -->
+<div class="tiroir" id="tiroir-regles">
+  <div class="tiroir-boite regles">
+    <div class="tiroir-tete"><h3>Règles du Concours</h3><button class="rond" data-fermer aria-label="Fermer">✕</button></div>
+
+    <p class="regles-but"><b>Le but :</b> le chaudron, c'est le téléphone. Il donne à chaque sorcière une <b>recette secrète de 3 ingrédients, dans un ordre précis</b>. La première à la brasser exactement gagne la manche. <b>2 manches gagnées = victoire</b> (3 manches au plus).</p>
+
+    <h4>Mise en place</h4>
+    <ol>
+      <li>Choisissez les sorcières et les <b>familles en jeu</b> ; retirez les autres cartes.</li>
+      <li>Mélangez les <b>pouvoirs annoncés</b> par l'app (2 à 4) avec les ingrédients : c'est la pioche.</li>
+      <li>Chaque sorcière pioche <b>4 cartes</b>.</li>
+      <li>Gardez de la place au centre pour les <b>cartes visibles</b>, et à côté pour la <b>défausse commune</b>.</li>
+    </ol>
+
+    <div class="regles-tour">
+      <h4>Ton tour, en 5 étapes</h4>
+      <div class="etape"><span class="num">1</span><div><b>Prends une carte.</b> <i>Appel :</i> demande une carte à une adversaire ; elle l'a ? Elle te la donne et pioche. Sinon, tu pioches. <i>Ou</i> prends une <b>carte visible</b> du centre. <i>Ou</i> pioche sans rien révéler.</div></div>
+      <div class="etape"><span class="num">2</span><div><b>Pouvoir</b> (facultatif) : scanne celui posé devant toi, avant de brasser. Un par tour.</div></div>
+      <div class="etape"><span class="num">3</span><div><b>Brasse :</b> scanne <b>3 cartes</b> de ta main, dans l'ordre (1ʳᵉ, 2ᵉ, 3ᵉ place).</div></div>
+      <div class="etape"><span class="num">4</span><div><b>Écoute :</b> un son et une icône par carte, puis la fumée se colore.</div></div>
+      <div class="etape"><span class="num">5</span><div><b>Range :</b> croix rouges à la <b>défausse commune</b>. Plus de 4 cartes ? Le surplus va face visible au <b>centre</b>. Moins de 4 ? Pioche.</div></div>
+    </div>
+
+    <h4>Les réponses du chaudron</h4>
+    <div class="regles-reponses">
+      <span><img src="images/rep-bulle.png" alt=""><span><b>Bonne place</b></span></span>
+      <span><img src="images/rep-sifflement.png" alt=""><span><b>Mauvaise place</b>, mais dans ta recette</span></span>
+      <span><img src="images/rep-oeil.png" alt=""><span><b>Autre recette</b> : une adversaire en a besoin</span></span>
+      <span><img src="images/rep-pschitt.png" alt=""><span><b>Absent</b> : dans aucune recette</span></span>
+    </div>
+    <p class="regles-fumee">La <b>fumée</b> montre une famille qui manque à ta recette : <img src="images/fam-plantes.png" alt="Plantes"><img src="images/fam-bestioles.png" alt="Bestioles"><img src="images/fam-mineraux.png" alt="Minéraux"><img src="images/fam-liquides.png" alt="Liquides"><img src="images/fam-ossements.png" alt="Ossements"><img src="images/fam-etoiles.png" alt="Étoiles"></p>
+
+    <figure class="regles-exemple">
+      <figcaption>Exemple : Morgane brasse 3 cartes</figcaption>
+      <div>
+        <span><img class="carte" src="images/cartes-ingredients/Mandragore.jpg" alt="Mandragore"><img src="images/rep-bulle.png" alt=""><small>Bonne place : elle reste</small></span>
+        <span><img class="carte" src="images/cartes-ingredients/Lumi%C3%A8re%20d%27%C3%A9toile%20filante.jpg" alt="Lumière d'étoile filante"><img src="images/rep-sifflement.png" alt=""><small>Mauvaise place : à déplacer</small></span>
+        <span><img class="carte" src="images/cartes-ingredients/Dent%20de%20loup.jpg" alt="Dent de loup"><img src="images/rep-pschitt.png" alt=""><small>Absent : défausse</small></span>
+      </div>
+    </figure>
+
+    <h4>Le centre et la défausse</h4>
+    <ul>
+      <li>Les <b>croix rouges</b> vont à la défausse commune et <b>ne reviennent jamais</b> en jeu.</li>
+      <li>Ton <b>surplus</b> se pose face visible au centre, <b>à côté</b> des cartes déjà présentes.</li>
+      <li>Au début de son tour, chacune peut y prendre <b>une</b> carte, au lieu de faire un appel ou de piocher.</li>
+    </ul>
+
+    <div class="regles-boum">
+      <img src="images/chaudron/colere.png" alt="">
+      <div><h4>Instables : BOUM !</h4>
+      <p>Chaque manche, 2 ingrédients sont <b>instables</b>. Ce ne sont <b>jamais des cartes de recette</b> : brassé seul, un instable reçoit une croix rouge et part à la défausse. L'app rappelle leurs familles. Brassés <b>ensemble</b>, le chaudron explose : tu <b>passes ton prochain tour</b>, les deux vont à la défausse, ta 3ᵉ carte reste en main.</p></div>
+    </div>
+
+    <h4>Les pouvoirs</h4>
+    <p class="regles-note">Pioché, il se pose devant toi et tu repioches. Hors de ta main, il ne peut pas être demandé ; joué, il part à la défausse.</p>
+    <dl class="regles-pouvoirs">
+      <dt>Œil de chouette</dt><dd>brassage secret, téléphone à l'oreille</dd>
+      <dt>Langue de serpent</dt><dd>une carte est-elle dans ta recette, et où ?</dd>
+      <dt>Amulette de suie</dt><dd>refuse un appel de carte</dd>
+      <dt>Sablier</dt><dd>refais ta main et brasse une 2ᵉ fois</dd>
+      <dt>Balai rapide</dt><dd>pioche 2 cartes, garde-en une</dd>
+      <dt>Chat noir</dt><dd>échange une carte au hasard avec une adversaire</dd>
+    </dl>
+
+    <p class="regles-fin"><b>Fin de manche.</b> Brasse ta recette exacte, dans l'ordre, et tu gagnes la manche. On ramasse toutes les cartes, on mélange, chacune repioche 4 cartes, et le chaudron prépare de nouvelles recettes. La première à <b>2 manches</b> remporte le concours.</p>
+  </div>
+</div>
+
 <div class="tiroir" id="tiroir-grimoire">
   <div class="tiroir-boite">
     <div class="tiroir-tete"><h3>Grimoire</h3><button class="rond" data-fermer>✕</button></div>

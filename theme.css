@@ -1097,3 +1097,48 @@ body.eclairage::after { opacity: 1; }
 html.eco .perso-titre, html.eco .veille-lune { animation: none !important; }
 html.eco #bulles-magiques { display: none; }
 #ecran-preparation > .bouton-test { margin: 0; flex-shrink: 0; }
+
+/* --- 7.0.0 : règles illustrées du Concours (tiroir) --- */
+#tiroir-regles .tiroir-boite { max-height: calc(90 * var(--vh)); font-family: 'Alegreya', var(--police-texte); font-size: .98rem; line-height: 1.38; }
+.regles h4 { margin: 14px 0 5px; font-family: var(--police-ui); font-size: .82rem; letter-spacing: .1em; text-transform: uppercase; color: #6a1f35; }
+.regles ol, .regles ul { margin: 0; padding-left: 20px; display: grid; gap: 3px; }
+.regles p { margin: 0; }
+.regles-but { font-size: 1.04rem; }
+.regles-tour { margin-top: 14px; padding: 10px 12px 12px; border-radius: 12px; background: #3a0d1c; color: #fbeedd; display: grid; gap: 8px; }
+.regles-tour h4 { margin: 0; color: #e9b866; }
+.regles-tour .etape { display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: start; font-size: .93rem; line-height: 1.33; }
+.regles-tour .num { width: 24px; height: 24px; border-radius: 50%; background: #e9b866; color: #3a0d1c; display: grid; place-items: center; font-family: var(--police-ui); font-weight: 700; font-size: .8rem; }
+.regles-tour b { color: #f2c27c; }
+.regles-reponses { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: .9rem; line-height: 1.25; }
+.regles-reponses span { display: flex; align-items: center; gap: 7px; }
+.regles-reponses img { width: 34px; height: 34px; flex: none; }
+.regles-fumee { margin-top: 8px !important; font-size: .9rem; font-style: italic; }
+.regles-fumee img { width: 20px; height: 20px; vertical-align: -5px; margin-left: 3px; }
+.regles-exemple { margin: 12px 0 0; padding: 9px 10px; border-radius: 10px; background: rgba(106, 31, 53, .1); }
+.regles-exemple figcaption { font-family: var(--police-ui); font-weight: 700; font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: #6a1f35; margin-bottom: 6px; }
+.regles-exemple > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.regles-exemple span { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }
+.regles-exemple .carte { width: 74px; border-radius: 6px; box-shadow: 0 2px 6px rgba(42, 20, 24, .35); }
+.regles-exemple img:not(.carte) { width: 30px; height: 30px; }
+.regles-exemple small { font-size: .78rem; line-height: 1.15; }
+.regles-boum { margin-top: 14px; display: grid; grid-template-columns: 66px 1fr; gap: 10px; align-items: center; padding: 9px 11px; border: 1.5px solid #c0442a; border-radius: 10px; background: #fbe5d6; }
+.regles-boum img { width: 66px; }
+.regles-boum h4 { margin: 0 0 3px; color: #a3311b; }
+.regles-boum p { font-size: .9rem; line-height: 1.3; }
+.regles-note { font-size: .88rem; font-style: italic; margin-bottom: 4px !important; }
+.regles-pouvoirs { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; font-size: .9rem; line-height: 1.28; }
+.regles-pouvoirs dt { font-weight: 700; color: #6a1f35; }
+.regles-pouvoirs dd { margin: 0; }
+.regles-fin { margin-top: 14px !important; padding: 9px 12px; border-radius: 10px; background: #6a1f35; color: #fbeedd; font-size: .92rem; line-height: 1.33; }
+.regles-fin b:first-child { color: #f2c27c; }
+#ecran-preparation > .bouton-test + .bouton-test { margin-top: -6px; }
+/* le tiroir est sombre dans l'app : couleurs claires */
+.regles h4 { color: var(--or-maquette, #e9b866); }
+.regles-reponses > span > span { display: block; }
+.regles-exemple { background: rgba(255, 240, 220, .07); }
+.regles-exemple figcaption { color: var(--or-maquette, #e9b866); }
+.regles-boum { background: rgba(192, 68, 42, .18); border-color: #e0714f; }
+.regles-boum h4 { color: #ff9b6a; }
+.regles-boum p { color: var(--creme); }
+.regles-pouvoirs dt { color: #f2c27c; }
+.regles-tour { background: rgba(0, 0, 0, .28); box-shadow: inset 0 0 0 1px rgba(233, 184, 102, .35); }
