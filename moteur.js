@@ -38,6 +38,16 @@ const Partie = { numero: 0 };
 const attendre = ms => { const n = Partie.numero; return new Promise(r => setTimeout(() => { if (n === Partie.numero) r(); }, ms)); };
 const ING = n => INGREDIENTS.find(i => i.n === n);
 const codeQR = n => CONFIG.prefixeQR + String(n).padStart(2, '0');
+// Une carte se lit sous deux formes : l'ancienne « CHAUDRON-07 », ou une adresse « …/chaudron/?07 »
+// (une adresse : scannée avec l'appareil photo du téléphone, elle ouvre la page d'installation de l'app)
+function codeDeCarte(txt) {
+  const t = String(txt || '').trim();
+  let m = t.toUpperCase().match(/^CHAUDRON-(P?\d{1,2})$/);
+  if (!m) m = t.match(/chaudron\/(?:index\.html)?\?(P?\d{1,2})$/i);
+  if (!m) return null;
+  const c = m[1].toUpperCase();
+  return c.startsWith('P') ? c : c.padStart(2, '0');
+}
 const varCSS = nom => getComputedStyle(document.documentElement).getPropertyValue(nom).trim() || '#888';
 const couleurFamille = f => varCSS('--fam-' + f);
 const phrase = (cle, vars = {}) => hasard(PHRASES[cle]).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
@@ -1802,8 +1812,8 @@ const Camera = {
     const now = Date.now();
     if (txt === this.dernier && now - this.quand < 2500) return;   // même carte encore devant l'œil
     this.dernier = txt; this.quand = now;
-    const T = txt.toUpperCase();
-    if (!T.startsWith(CONFIG.prefixeQR)) return;
+    const code = codeDeCarte(txt); if (!code) return;
+    const T = CONFIG.prefixeQR + code;                    // forme commune : CHAUDRON-07, CHAUDRON-P3
     $('#oeil').classList.add('lu'); setTimeout(() => $('#oeil').classList.remove('lu'), 400);
     if (this.test) return this.test(T);                  // écran de test des QR codes
     Veille.activite();
@@ -1917,6 +1927,25 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ---------- 14. LANCEMENT ---------- */
 // copie le dessin du chaudron partout où il y a [data-chaudron] (avec des id uniques)
 $$('[data-chaudron]').forEach((el, k) => { el.innerHTML = $('#modele-chaudron').innerHTML.replace(/(g-corps|g-potion|clip-potion)/g, `$1-${k}`); });
+// Arrivée par une carte scannée avec l'appareil photo (…/chaudron/?07) : invitation à installer l'app
+(function arriveeParCarte() {
+  const m = location.search.match(/^\?(P?\d{1,2})$/i); if (!m) return;
+  history.replaceState(null, '', location.pathname);
+  const installee = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (installee) return;                                     // l'app est déjà ouverte : rien à expliquer
+  const code = codeDeCarte('CHAUDRON-' + m[1]), n = parseInt(code, 10);
+  const ing = !code.startsWith('P') && ING(n);
+  if (ing) { const v = $('#accueil-carte-visuel'); v.src = `images/cartes-ingredients/${encodeURIComponent(ing.nom.normalize('NFC'))}.jpg`; v.alt = ing.nom; v.hidden = false; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  $(ios ? '#ac-ios' : '#ac-android').hidden = false;
+  $('#accueil-carte').hidden = false;
+})();
+let invitationInstall = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); invitationInstall = e; $('#ac-installer').hidden = false; });
+$('#ac-installer').onclick = async () => { if (!invitationInstall) return; invitationInstall.prompt(); try { await invitationInstall.userChoice; } catch (e) {} invitationInstall = null; $('#ac-installer').hidden = true; };
+$('#ac-continuer').onclick = () => { $('#accueil-carte').hidden = true; };
+window.addEventListener('appinstalled', () => { $('#accueil-carte').hidden = true; });
+
 // La Pleine Lune est désactivée pour l'instant (même si l'ancien accueil est encore en mémoire)
 $$('[data-mode="lune"]').forEach(b => b.hidden = true);
 majSaisieSorcieres();

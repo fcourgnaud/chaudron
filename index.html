@@ -286,6 +286,27 @@
 </div>
 
 <!-- ==================== FENÊTRES ==================== -->
+<!-- Une carte scannée avec l'appareil photo du téléphone (hors de l'app) ouvre cette page : on invite à installer l'app -->
+<div class="accueil-carte" id="accueil-carte" hidden>
+  <div class="accueil-carte-boite">
+    <img class="accueil-carte-titre" src="images/titre.png" alt="Cauldrons">
+    <img class="accueil-carte-visuel" id="accueil-carte-visuel" alt="" hidden>
+    <h2>Cette carte se joue avec l'app</h2>
+    <p>Le téléphone devient le chaudron : il lit les cartes et répond par des sons. Installe l'app une fois, elle marche ensuite sans Internet.</p>
+    <button class="bouton-or" id="ac-installer" hidden>Installer l'app</button>
+    <div class="accueil-carte-etapes" id="ac-ios" hidden>
+      <b>Sur iPhone (Safari)</b>
+      <ol><li>Touche le bouton <b>Partager</b> (le carré avec une flèche vers le haut).</li><li>Choisis <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>.</li><li>Ouvre <b>Cauldrons</b> depuis ton écran d'accueil.</li></ol>
+    </div>
+    <div class="accueil-carte-etapes" id="ac-android" hidden>
+      <b>Sur Android (Chrome)</b>
+      <ol><li>Touche le menu <b>⋮</b> en haut à droite.</li><li>Choisis <b>Installer l'application</b> (ou « Ajouter à l'écran d'accueil »).</li></ol>
+    </div>
+    <p class="accueil-carte-note">Déjà installée ? Ouvre <b>Cauldrons</b> depuis ton écran d'accueil, puis scanne les cartes avec l'app.</p>
+    <button class="bouton-annonce" id="ac-continuer">Ouvrir sans installer</button>
+  </div>
+</div>
+
 <div class="bandeau-maj" id="bandeau-maj" hidden>
   <span id="maj-texte"></span>
   <button class="bouton-or" id="btn-recharger">Mettre à jour</button>

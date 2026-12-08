@@ -9,9 +9,13 @@
      X = grosse refonte, Y = nouvelle fonction, Z = petite correction
    ========================================================= */
 
-const VERSION = { numero: '7.0.2', date: '2026-12-05' };
+const VERSION = { numero: '7.1.0', date: '2026-12-08' };
 
 const HISTORIQUE = [
+  { numero: '7.1.0', date: '2026-12-08', nouveautes: [
+    "Les nouvelles cartes portent une adresse dans leur QR code : scannées avec l'appareil photo du téléphone, elles ouvrent l'app avec une page qui explique comment l'installer (iPhone ou Android).",
+    "L'app lit les deux sortes de QR codes : les anciennes cartes (CHAUDRON-07) et les nouvelles (…/chaudron/?07).",
+  ]},
   { numero: '7.0.2', date: '2026-12-05', nouveautes: [
     "La Pleine Lune reste cachée même si le téléphone garde en mémoire l'ancien écran d'accueil.",
   ]},
