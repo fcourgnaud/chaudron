@@ -1033,6 +1033,7 @@ $('#btn-options').onclick = () => {
       <label class="interrupteur"><input type="checkbox" id="o-musique" ${Musique.actif ? 'checked' : ''}><span><b>Musique</b><small>Musique de la manche</small></span></label>
       <label class="interrupteur"><input type="checkbox" id="o-ambiance" ${Ambiance.actif ? 'checked' : ''}><span><b>Ambiance</b><small>Bouillonnement et feu de bois</small></span></label>
       <label class="interrupteur"><input type="checkbox" id="o-eclairage" ${Eclairage.actif ? 'checked' : ''}><span><b>Éclairer les cartes</b><small>Dans le noir, l'écran s'éclaire pour lire les QR codes</small></span></label>
+      <label class="interrupteur"><input type="checkbox" id="o-voir-camera" ${document.documentElement.classList.contains('voir-camera') ? 'checked' : ''}><span><b>Voir la caméra</b><small>Un petit rond montre ce que voit la caméra, pour bien viser avec les cartes</small></span></label>
       <label class="interrupteur"><input type="checkbox" id="o-eco" ${Batterie.eco ? 'checked' : ''}><span><b>Économie de batterie</b><small>Fond fixe, sans bulles${Batterie.auto ? ' · activée : batterie faible' : ''}</small></span></label>
     </div>
     <div class="actions"><button class="bouton-annonce" id="o-regles">Règles</button><button class="bouton-annonce" id="o-grimoire">Grimoire</button><button class="bouton-or" id="o-fermer">Fermer</button></div>`);
@@ -1041,6 +1042,7 @@ $('#btn-options').onclick = () => {
   $('#o-ambiance').onchange = e => { debloquerAudio(); $('#opt-ambiance').checked = e.target.checked; e.target.checked ? Ambiance.demarrer() : Ambiance.arreter(); majBoutonAmbiance(); };
   $('#o-eclairage').onchange = e => { Eclairage.actif = e.target.checked; if (!Eclairage.actif) Eclairage.regler(false); };
   $('#o-eco').onchange = e => { Batterie.regler(e.target.checked); $('#opt-eco').checked = e.target.checked; };
+  $('#o-voir-camera').onchange = e => voirCamera(e.target.checked);
   $('#o-grimoire').onclick = () => { fermerFenetre(); ouvrirTiroir('#tiroir-grimoire'); };
   $('#o-regles').onclick = () => { fermerFenetre(); $('#tiroir-regles .tiroir-boite').scrollTop = 0; ouvrirTiroir('#tiroir-regles'); };
   $('#o-fermer').onclick = fermerFenetre;
@@ -1493,8 +1495,15 @@ const Batterie = {
   },
 };
 Batterie.init();
+function voirCamera(oui) {
+  document.documentElement.classList.toggle('voir-camera', oui);
+  try { localStorage.setItem('chaudron-voir-camera', oui ? '1' : '0'); } catch (e) {}
+  const c = document.getElementById('opt-voir-camera'); if (c) c.checked = oui;
+}
+try { voirCamera(localStorage.getItem('chaudron-voir-camera') === '1'); } catch (e) {}
 $('#opt-eco').checked = Batterie.eco;
 $('#opt-eco').onchange = e => Batterie.regler(e.target.checked);
+$('#opt-voir-camera').onchange = e => voirCamera(e.target.checked);
 
 /* ---------- 11. FUMÉE ANIMÉE ---------- */
 const Fumee = (() => {
@@ -1728,6 +1737,9 @@ const Camera = {
       const piste = this.flux && this.flux.getVideoTracks()[0], v = $('#video');
       if (!piste || piste.readyState === 'ended' || piste.muted && Date.now() - (this.vueA || 0) > 4000) { this.relancer(); return; }
       if (v.paused) { try { await v.play(); } catch (e) {} }
+      // l'image n'avance plus depuis 4 s alors que la vidéo « joue » : on relance la caméra
+      if (v.currentTime !== this.tempsVu) { this.tempsVu = v.currentTime; this.figeeDepuis = Date.now(); }
+      else if (Date.now() - (this.figeeDepuis || Date.now()) > 4000) { this.figeeDepuis = Date.now(); this.relancer(); }
     }, 2000);
   },
   async relancer() {
@@ -1885,19 +1897,21 @@ const Camera = {
       }
     } catch (e) { console.warn('Lecture de carte :', e); }     // une erreur ne doit jamais arrêter la caméra
     // on attend une image neuve de la caméra (inutile de relire deux fois la même)
-    // (si la vidéo est cachée, le téléphone peut ne plus prévenir : au bout de 300 ms on continue quand même)
+    // (si la vidéo est cachée, le téléphone peut ne plus prévenir : au bout de 120 ms on continue quand même)
     const suite = () => {
       let fait = false; const go = () => { if (!fait) { fait = true; this.boucle(gen); } };
-      if (v.requestVideoFrameCallback) { v.requestVideoFrameCallback(go); setTimeout(go, 300); } else requestAnimationFrame(go);
+      if (v.requestVideoFrameCallback) { v.requestVideoFrameCallback(go); setTimeout(go, 120); } else requestAnimationFrame(go);
     };
     setTimeout(suite, this.repos ? Math.max(200, this.delai()) : this.delai());
   },
   // Analyser une image coûte de la batterie : vite quand on attend une carte, lentement le reste du temps
   delai() {
-    const attend = this.test || (window.S && (S.question || (S.phase === 'brassage' && S.brassage.length < S.max)))
-      && !$('#rideau').classList.contains('visible') && !$('#fenetre').classList.contains('visible');
-    if (this.test || S.question) return Batterie.eco ? 90 : 50;
-    return attend ? (Batterie.eco ? 90 : 50) : 600;
+    if (this.test || (window.S && S.question)) return Batterie.eco ? 90 : 50;
+    // en jeu : lecture rapide dès qu'une carte peut être montrée (ingrédient, pouvoir, choix d'un pouvoir)
+    const fen = $('#fenetre').classList.contains('visible');
+    const attend = window.S && !$('#rideau').classList.contains('visible')
+      && (fen ? !!document.querySelector('#fenetre.visible [data-p]') : S.phase === 'brassage');
+    return attend ? (Batterie.eco ? 90 : 50) : 400;
   },
   lu(txt) {
     const now = Date.now();

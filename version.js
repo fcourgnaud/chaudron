@@ -9,9 +9,15 @@
      X = grosse refonte, Y = nouvelle fonction, Z = petite correction
    ========================================================= */
 
-const VERSION = { numero: '7.3.0', date: '2026-12-13' };
+const VERSION = { numero: '7.4.0', date: '2026-12-13' };
 
 const HISTORIQUE = [
+  { numero: '7.4.0', date: '2026-12-13', nouveautes: [
+    "En partie, la caméra lit aussi vite que dans l'écran de test dès qu'une carte peut être montrée (y compris pour choisir un pouvoir).",
+    "La vidéo cachée de la caméra a retrouvé une vraie taille : certains téléphones ralentissaient une vidéo minuscule.",
+    "Si l'image de la caméra se fige, l'app la relance toute seule.",
+    "Nouvelle option « Voir la caméra » (⚙ et écran de préparation) : un petit cadre en haut montre ce que voit la caméra, pour bien viser.",
+  ]},
   { numero: '7.3.0', date: '2026-12-13', nouveautes: [
     "Cartes lues de plus loin : l'app repère où se trouve le QR code dans l'image (là où le noir et blanc est le plus serré) et zoome dessus, même si la carte n'est pas au centre.",
     "Image rendue plus nette avant la lecture : aide pour les cartes loin (QR code minuscule) et pour les cartes trop près (floues).",

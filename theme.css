@@ -1159,3 +1159,15 @@ html.eco #bulles-magiques { display: none; }
 .accueil-carte-etapes b:first-child { font-family: var(--police-ui); font-size: .82rem; letter-spacing: .08em; text-transform: uppercase; color: var(--or-maquette, #e9b866); }
 .accueil-carte-etapes ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
 .accueil-carte-note { font-size: .92rem; font-style: italic; opacity: .85; }
+
+/* --- 7.4.0 : la vidéo cachée garde une vraie taille (un téléphone peut ralentir une vidéo de 2 points) --- */
+.oeil { width: 128px; height: 128px; opacity: .01; z-index: 0; }
+/* option « Voir la caméra » : le petit rond revient en haut à droite */
+/* en haut au centre, entre × et ⚙ : ne cache ni les boutons ni les bandeaux */
+.voir-camera .oeil { top: max(8px, calc(env(safe-area-inset-top) + 4px)); left: calc(50% - 38px); right: auto; width: 76px; height: 76px; opacity: 1; z-index: 5;
+  border-radius: 50%; border: 2px solid #e9b866; box-shadow: 0 0 0 3px rgba(22, 5, 11, .8), 0 6px 16px rgba(0,0,0,.5); transition: border-color .2s, transform .2s; }
+.voir-camera .oeil.lu { border-color: #fff3d6; transform: scale(1.1); }
+.voir-camera .oeil video { opacity: 1; }
+/* on montre tout le champ de la caméra (pas seulement le centre) : ce qui est dans le cadre est vu */
+.voir-camera .oeil { border-radius: 14px; background: #000; }
+.voir-camera .oeil video { object-fit: contain; }
