@@ -1171,3 +1171,9 @@ html.eco #bulles-magiques { display: none; }
 /* on montre tout le champ de la caméra (pas seulement le centre) : ce qui est dans le cadre est vu */
 .voir-camera .oeil { border-radius: 14px; background: #000; }
 .voir-camera .oeil video { object-fit: contain; }
+
+/* --- 7.5.0 : la caméra s'affiche dans l'emplacement de la carte à scanner --- */
+.emplacement .num { position: relative; z-index: 2; }
+.emplacement.camera { overflow: hidden; border-color: #e9b866; box-shadow: 0 0 0 2px rgba(233, 184, 102, .35), 0 0 16px rgba(240, 138, 44, .45); }
+#plateau .emplacement.camera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: 1; border-radius: inherit; z-index: 1; }
+.emplacement.camera .num { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 1.1rem; line-height: 1; color: #fff3d6; text-shadow: 0 1px 3px #000, 0 0 8px #000; }

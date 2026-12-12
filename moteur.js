@@ -887,7 +887,9 @@ function ajusterNoms() {
 }
 function majPlateau() {
   $('#scene').classList.toggle('expert', !!S.expert);
-  const box = $('#plateau'); box.innerHTML = '';
+  const box = $('#plateau');
+  if (box.contains($('#video'))) $('#oeil').prepend($('#video'));      // on sort la caméra avant de vider le plateau
+  box.innerHTML = '';
   box.style.setProperty('--nb', S.max);
   for (let i = 0; i < S.max; i++) {
     const n = S.brassage[i];
@@ -897,7 +899,7 @@ function majPlateau() {
         <span class="rang"><span>${i + 1}</span></span>${carteIngredient(ing)}
         <img class="reponse" id="rep-${i}" alt=""></div>`);
     } else {
-      box.insertAdjacentHTML('beforeend', `<div class="emplacement">${i + 1}</div>`);
+      box.insertAdjacentHTML('beforeend', `<div class="emplacement"><span class="num">${i + 1}</span></div>`);
     }
   }
   $('#reponses-expert').innerHTML = '';
@@ -907,6 +909,18 @@ function majPlateau() {
   $('#btn-retirer-main').disabled = $('#btn-retirer').disabled;
   $('#main-compte').textContent = S.brassage.length ? S.brassage.map(n => ING(n).nom).join(' › ') : 'Touche les ingrédients dans l\'ordre';
   requestAnimationFrame(ajusterNoms);
+  placerCamera();
+}
+
+/* Ce que voit la caméra s'affiche dans l'emplacement de la carte à scanner (1, puis 2, puis 3) */
+function placerCamera() {
+  const v = $('#video'); if (!v || Camera.test) return;
+  const libre = Camera.actif && S.phase === 'brassage' && !S.question && S.brassage.length < S.max
+    ? $$('#plateau .emplacement')[S.brassage.length] : null;
+  $$('#plateau .emplacement.camera').forEach(e => { if (e !== libre) e.classList.remove('camera'); });
+  if (libre) { libre.classList.add('camera'); if (v.parentElement !== libre) libre.prepend(v); }
+  else if (v.parentElement !== $('#oeil')) $('#oeil').prepend(v);
+  if (Camera.actif && v.paused) v.play().catch(() => {});
 }
 
 function majActions(quoi) {
@@ -923,6 +937,7 @@ function majActions(quoi) {
 
   if (quoi !== 'brassage') $('#actions-pouvoirs').innerHTML = '';
   if (quoi !== 'brassage') $$('#plateau .retirable').forEach(e => e.classList.remove('retirable'));
+  placerCamera();
 }
 
 function colorerPotion(couleur, texte = '') {
@@ -1033,7 +1048,6 @@ $('#btn-options').onclick = () => {
       <label class="interrupteur"><input type="checkbox" id="o-musique" ${Musique.actif ? 'checked' : ''}><span><b>Musique</b><small>Musique de la manche</small></span></label>
       <label class="interrupteur"><input type="checkbox" id="o-ambiance" ${Ambiance.actif ? 'checked' : ''}><span><b>Ambiance</b><small>Bouillonnement et feu de bois</small></span></label>
       <label class="interrupteur"><input type="checkbox" id="o-eclairage" ${Eclairage.actif ? 'checked' : ''}><span><b>Éclairer les cartes</b><small>Dans le noir, l'écran s'éclaire pour lire les QR codes</small></span></label>
-      <label class="interrupteur"><input type="checkbox" id="o-voir-camera" ${document.documentElement.classList.contains('voir-camera') ? 'checked' : ''}><span><b>Voir la caméra</b><small>Un petit rond montre ce que voit la caméra, pour bien viser avec les cartes</small></span></label>
       <label class="interrupteur"><input type="checkbox" id="o-eco" ${Batterie.eco ? 'checked' : ''}><span><b>Économie de batterie</b><small>Fond fixe, sans bulles${Batterie.auto ? ' · activée : batterie faible' : ''}</small></span></label>
     </div>
     <div class="actions"><button class="bouton-annonce" id="o-regles">Règles</button><button class="bouton-annonce" id="o-grimoire">Grimoire</button><button class="bouton-or" id="o-fermer">Fermer</button></div>`);
@@ -1042,7 +1056,6 @@ $('#btn-options').onclick = () => {
   $('#o-ambiance').onchange = e => { debloquerAudio(); $('#opt-ambiance').checked = e.target.checked; e.target.checked ? Ambiance.demarrer() : Ambiance.arreter(); majBoutonAmbiance(); };
   $('#o-eclairage').onchange = e => { Eclairage.actif = e.target.checked; if (!Eclairage.actif) Eclairage.regler(false); };
   $('#o-eco').onchange = e => { Batterie.regler(e.target.checked); $('#opt-eco').checked = e.target.checked; };
-  $('#o-voir-camera').onchange = e => voirCamera(e.target.checked);
   $('#o-grimoire').onclick = () => { fermerFenetre(); ouvrirTiroir('#tiroir-grimoire'); };
   $('#o-regles').onclick = () => { fermerFenetre(); $('#tiroir-regles .tiroir-boite').scrollTop = 0; ouvrirTiroir('#tiroir-regles'); };
   $('#o-fermer').onclick = fermerFenetre;
@@ -1500,10 +1513,9 @@ function voirCamera(oui) {
   try { localStorage.setItem('chaudron-voir-camera', oui ? '1' : '0'); } catch (e) {}
   const c = document.getElementById('opt-voir-camera'); if (c) c.checked = oui;
 }
-try { voirCamera(localStorage.getItem('chaudron-voir-camera') === '1'); } catch (e) {}
+voirCamera(false);   // remplacé (7.6.0) par l'aperçu dans l'emplacement de la carte à scanner
 $('#opt-eco').checked = Batterie.eco;
 $('#opt-eco').onchange = e => Batterie.regler(e.target.checked);
-$('#opt-voir-camera').onchange = e => voirCamera(e.target.checked);
 
 /* ---------- 11. FUMÉE ANIMÉE ---------- */
 const Fumee = (() => {
@@ -1721,14 +1733,14 @@ const Camera = {
       const v = $('#video'); v.srcObject = this.flux; await v.play();
       // détecteur intégré au téléphone quand il existe (Android) : plus rapide et plus fiable que jsQR
       try { if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('qr_code')) this.detecteur = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {}
-      $('#oeil-etat').textContent = ''; this.actif = true; this.boucle(++this.generation);
+      $('#oeil-etat').textContent = ''; this.actif = true; this.boucle(++this.generation); placerCamera();
       this.surveiller();
     } catch (e) {
       $('#oeil').hidden = true;
       $('#consigne').innerHTML = 'Pas de caméra : touche ✋ pour choisir les ingrédients';
     }
   },
-  arreter() { this.actif = false; this.generation++; clearInterval(this.garde); this.garde = null; if (this.flux) this.flux.getTracks().forEach(t => t.stop()); this.flux = null; },
+  arreter() { this.actif = false; if (!this.test && $('#video') && $('#plateau').contains($('#video'))) { $('#oeil').prepend($('#video')); $$('#plateau .camera').forEach(e => e.classList.remove('camera')); } this.generation++; clearInterval(this.garde); this.garde = null; if (this.flux) this.flux.getTracks().forEach(t => t.stop()); this.flux = null; },
   // La caméra peut s'arrêter toute seule (téléphone collé à l'oreille, appel, autre app…) : on la relance.
   surveiller() {
     clearInterval(this.garde);
@@ -1906,12 +1918,10 @@ const Camera = {
   },
   // Analyser une image coûte de la batterie : vite quand on attend une carte, lentement le reste du temps
   delai() {
-    if (this.test || (window.S && S.question)) return Batterie.eco ? 90 : 50;
-    // en jeu : lecture rapide dès qu'une carte peut être montrée (ingrédient, pouvoir, choix d'un pouvoir)
-    const fen = $('#fenetre').classList.contains('visible');
-    const attend = window.S && !$('#rideau').classList.contains('visible')
-      && (fen ? !!document.querySelector('#fenetre.visible [data-p]') : S.phase === 'brassage');
-    return attend ? (Batterie.eco ? 90 : 50) : 400;
+    // en partie, mêmes réglages que l'écran de test des QR codes ;
+    // seule exception : les écrans de passage, où rien ne se scanne
+    if (!this.test && $('#rideau').classList.contains('visible')) return 400;
+    return Batterie.eco ? 90 : 50;
   },
   lu(txt) {
     const now = Date.now();
