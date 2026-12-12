@@ -9,9 +9,13 @@
      X = grosse refonte, Y = nouvelle fonction, Z = petite correction
    ========================================================= */
 
-const VERSION = { numero: '7.2.0', date: '2026-12-12' };
+const VERSION = { numero: '7.3.0', date: '2026-12-13' };
 
 const HISTORIQUE = [
+  { numero: '7.3.0', date: '2026-12-13', nouveautes: [
+    "Cartes lues de plus loin : l'app repère où se trouve le QR code dans l'image (là où le noir et blanc est le plus serré) et zoome dessus, même si la carte n'est pas au centre.",
+    "Image rendue plus nette avant la lecture : aide pour les cartes loin (QR code minuscule) et pour les cartes trop près (floues).",
+  ]},
   { numero: '7.2.0', date: '2026-12-12', nouveautes: [
     "Lecture des cartes plus rapide : l'app retient où les joueurs montrent leurs cartes et regarde d'abord à cet endroit, en zoom.",
     "Moins de batterie : quand rien ne bouge devant la caméra, l'app n'analyse presque plus l'image, et elle ne lit jamais deux fois la même image.",

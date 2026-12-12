@@ -1739,12 +1739,51 @@ const Camera = {
      Une petite zone analysée en grand = un zoom (cartes loin) ; toute l'image en petit = cartes très près ou floues. */
   passes: [
     { zone: 1,   w: 560 },                     // l'image entière
+    { cible: 160, w: 260 },                    // carte loin, n'importe où : zoom serré là où l'image ressemble à un QR code
     { zone: .6,  w: 600 },                     // le centre
-    { zone: 1,   w: 320 },                     // carte très près ou floue : l'image en petit
-    { zone: .38, w: 560 },                     // carte loin : zoom ×2,5 sur le centre
+    { zone: 1,   w: 320, net: true },          // carte très près (floue) : l'image en petit, rendue plus nette
+    { cible: 260, w: 300 },                    // carte un peu moins loin : zoom moins serré au même endroit
+    { zone: .38, w: 480, net: true },          // carte loin au centre : zoom ×2,5
     { zone: .55, w: 560, tuile: true },        // carte loin et décalée : un quart de l'image à tour de rôle
-    { zone: .26, w: 480 },                     // carte très loin : zoom ×4
   ],
+  /* Où est le QR code ? Sur une petite image, on cherche le carré où le contraste (noir/blanc serré) est le plus fort.
+     Coût : une image de 480 points de large, soit quelques millièmes de seconde. */
+  chercher(v) {
+    const vw = v.videoWidth, vh = v.videoHeight, LW = 480, LH = Math.round(LW * vh / vw), B = 8;
+    const c = this.cv2 || (this.cv2 = document.createElement('canvas'));
+    if (c.width !== LW || c.height !== LH) { c.width = LW; c.height = LH; this.ctx2 = c.getContext('2d', { willReadFrequently: true }); }
+    this.ctx2.drawImage(v.image || v, 0, 0, LW, LH);
+    const d = this.ctx2.getImageData(0, 0, LW, LH).data, bw = LW / B | 0, bh = LH / B | 0;
+    const sc = new Float32Array(bw * bh);
+    for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
+      let s1 = 0, s2 = 0;
+      for (let y = by * B; y < by * B + B; y++) for (let x = bx * B, i = (y * LW + x) * 4; x < bx * B + B; x++, i += 4) {
+        const g = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8; s1 += g; s2 += g * g;
+      }
+      const m = s1 / 64; sc[by * bw + bx] = Math.sqrt(Math.max(0, s2 / 64 - m * m)) / (m + 20);   // contraste relatif : marche aussi dans le noir
+    }
+    let best = -1, bi = 0, bj = 0;
+    for (let y = 0; y < bh - 1; y++) for (let x = 0; x < bw - 1; x++) {
+      const t = sc[y * bw + x] + sc[y * bw + x + 1] + sc[(y + 1) * bw + x] + sc[(y + 1) * bw + x + 1];
+      if (t > best) { best = t; bi = x; bj = y; }
+    }
+    let sx = 0, sy = 0, sw = 0;                                     // centre affiné : moyenne pondérée autour du meilleur carré
+    for (let y = Math.max(0, bj - 1); y <= Math.min(bh - 1, bj + 2); y++) for (let x = Math.max(0, bi - 1); x <= Math.min(bw - 1, bi + 2); x++) {
+      const w = sc[y * bw + x] ** 2; sx += (x + .5) * w; sy += (y + .5) * w; sw += w;
+    }
+    return { cx: sx / sw * B * vw / LW, cy: sy / sw * B * vh / LH };
+  },
+  /* Rendre plus net (masque flou) : aide beaucoup quand la carte est loin (QR code minuscule) ou trop près (flou). */
+  aiguiser(d, w, h) {
+    const n = w * h, g = new Uint8ClampedArray(n), t = new Float32Array(n), f = new Float32Array(n);
+    for (let i = 0, j = 0; j < n; i += 4, j++) g[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+    const r = 2, k = 1 / (2 * r + 1);
+    for (let y = 0; y < h; y++) { const o = y * w; let a = 0; for (let x = -r; x <= r; x++) a += g[o + Math.min(w - 1, Math.max(0, x))];
+      for (let x = 0; x < w; x++) { t[o + x] = a * k; a += g[o + Math.min(w - 1, x + r + 1)] - g[o + Math.max(0, x - r)]; } }
+    for (let x = 0; x < w; x++) { let a = 0; for (let y = -r; y <= r; y++) a += t[Math.min(h - 1, Math.max(0, y)) * w + x];
+      for (let y = 0; y < h; y++) { f[y * w + x] = a * k; a += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; } }
+    for (let i = 0, j = 0; j < n; i += 4, j++) { const v = g[j] + 1.6 * (g[j] - f[j]); d[i] = d[i + 1] = d[i + 2] = v < 0 ? 0 : v > 255 ? 255 : v; }
+  },
   /* Les joueurs présentent presque toujours leurs cartes au même endroit et à la même distance :
      après une lecture, on retient où était le QR code (zoneQR) et une image sur deux on regarde d'abord là, en zoom. */
   zoneQR: null,
@@ -1753,18 +1792,25 @@ const Camera = {
     const c = $('#canvas-scan'), ctx = c.getContext('2d', { willReadFrequently: true });
     const vw = v.videoWidth, vh = v.videoHeight, n = this.tour++;
     const Z = this.zoneQR && Date.now() - this.zoneQR.quand < 20000 ? this.zoneQR : null;
-    let sw, sh, sx, sy, w;
+    let sw, sh, sx, sy, w, net = false;
+    const echelle = Math.max(vw, vh) / 1280;                         // caméra 720p = 1, 1080p = 1,5
     if (Z && n % 2 === 0) {                                          // passe « là où était la dernière carte »
-      sw = sh = Math.min(Math.min(vw, vh), Math.max(140, Z.taille * 2.6));
+      sw = sh = Math.min(Math.min(vw, vh), Math.max(120 * echelle, Z.taille * 2.6));
       sx = Math.max(0, Math.min(vw - sw, Z.cx - sw / 2)); sy = Math.max(0, Math.min(vh - sh, Z.cy - sh / 2));
-      w = Math.min(520, Math.max(260, Math.round(sw)));
+      w = Math.min(480, Math.max(240, Math.round(Z.taille * 2.6 / Math.max(1, Z.taille / 180)))); net = Z.taille < 110 * echelle;
     } else {
       const k = Z ? n >> 1 : n, P = this.passes[k % this.passes.length];
+      net = !!P.net;
+      if (P.cible) {
+        const C = this.chercher(v); sw = sh = Math.min(vw, vh, P.cible * echelle);
+        sx = Math.max(0, Math.min(vw - sw, C.cx - sw / 2)); sy = Math.max(0, Math.min(vh - sh, C.cy - sh / 2)); w = P.w; net = true;
+      } else {
       let cx = .5, cy = .5; sw = vw * P.zone; sh = vh * P.zone;
       if (P.zone < 1) { sw = sh = Math.min(vw, vh) * P.zone * (P.tuile ? 1.6 : 1); sw = Math.min(sw, vw); sh = Math.min(sh, vh); }
       if (P.tuile) { const q = Math.floor(k / this.passes.length) % 4; cx = q % 2 ? .72 : .28; cy = q < 2 ? .3 : .7; }
       sx = Math.max(0, Math.min(vw - sw, vw * cx - sw / 2)); sy = Math.max(0, Math.min(vh - sh, vh * cy - sh / 2));
       w = Math.round(P.w);
+      }
     }
     const h = Math.round(w * sh / sw);
     c.width = w; c.height = h;
@@ -1772,6 +1818,7 @@ const Camera = {
     ctx.drawImage(v.image || v, sx, sy, sw, sh, 0, 0, w, h);
     const img = ctx.getImageData(0, 0, w, h);
     this.eclairage(img.data);
+    if (net) this.aiguiser(img.data, w, h);
     const r = jsQR(img.data, w, h, { inversionAttempts: n % 5 === 4 ? 'attemptBoth' : 'dontInvert' });
     if (r && r.location) {
       const L = r.location, xs = [L.topLeftCorner.x, L.topRightCorner.x, L.bottomLeftCorner.x, L.bottomRightCorner.x], ys = [L.topLeftCorner.y, L.topRightCorner.y, L.bottomLeftCorner.y, L.bottomRightCorner.y];
