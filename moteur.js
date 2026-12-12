@@ -1745,21 +1745,39 @@ const Camera = {
     { zone: .55, w: 560, tuile: true },        // carte loin et décalée : un quart de l'image à tour de rôle
     { zone: .26, w: 480 },                     // carte très loin : zoom ×4
   ],
+  /* Les joueurs présentent presque toujours leurs cartes au même endroit et à la même distance :
+     après une lecture, on retient où était le QR code (zoneQR) et une image sur deux on regarde d'abord là, en zoom. */
+  zoneQR: null,
+  retenirZone(cx, cy, taille) { this.zoneQR = { cx, cy, taille, quand: Date.now() }; },
   lireJsQR(v) {
     const c = $('#canvas-scan'), ctx = c.getContext('2d', { willReadFrequently: true });
     const vw = v.videoWidth, vh = v.videoHeight, n = this.tour++;
-    const P = this.passes[n % this.passes.length];
-    let sw = vw * P.zone, sh = vh * P.zone, cx = .5, cy = .5;
-    if (P.zone < 1) { sw = sh = Math.min(vw, vh) * P.zone * (P.tuile ? 1.6 : 1); sw = Math.min(sw, vw); sh = Math.min(sh, vh); }
-    if (P.tuile) { const q = Math.floor(n / this.passes.length) % 4; cx = q % 2 ? .72 : .28; cy = q < 2 ? .3 : .7; }
-    const sx = Math.max(0, Math.min(vw - sw, vw * cx - sw / 2)), sy = Math.max(0, Math.min(vh - sh, vh * cy - sh / 2));
-    const w = Math.round(P.w), h = Math.round(w * sh / sw);
+    const Z = this.zoneQR && Date.now() - this.zoneQR.quand < 20000 ? this.zoneQR : null;
+    let sw, sh, sx, sy, w;
+    if (Z && n % 2 === 0) {                                          // passe « là où était la dernière carte »
+      sw = sh = Math.min(Math.min(vw, vh), Math.max(140, Z.taille * 2.6));
+      sx = Math.max(0, Math.min(vw - sw, Z.cx - sw / 2)); sy = Math.max(0, Math.min(vh - sh, Z.cy - sh / 2));
+      w = Math.min(520, Math.max(260, Math.round(sw)));
+    } else {
+      const k = Z ? n >> 1 : n, P = this.passes[k % this.passes.length];
+      let cx = .5, cy = .5; sw = vw * P.zone; sh = vh * P.zone;
+      if (P.zone < 1) { sw = sh = Math.min(vw, vh) * P.zone * (P.tuile ? 1.6 : 1); sw = Math.min(sw, vw); sh = Math.min(sh, vh); }
+      if (P.tuile) { const q = Math.floor(k / this.passes.length) % 4; cx = q % 2 ? .72 : .28; cy = q < 2 ? .3 : .7; }
+      sx = Math.max(0, Math.min(vw - sw, vw * cx - sw / 2)); sy = Math.max(0, Math.min(vh - sh, vh * cy - sh / 2));
+      w = Math.round(P.w);
+    }
+    const h = Math.round(w * sh / sw);
     c.width = w; c.height = h;
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(v.image || v, sx, sy, sw, sh, 0, 0, w, h);
     const img = ctx.getImageData(0, 0, w, h);
     this.eclairage(img.data);
     const r = jsQR(img.data, w, h, { inversionAttempts: n % 5 === 4 ? 'attemptBoth' : 'dontInvert' });
+    if (r && r.location) {
+      const L = r.location, xs = [L.topLeftCorner.x, L.topRightCorner.x, L.bottomLeftCorner.x, L.bottomRightCorner.x], ys = [L.topLeftCorner.y, L.topRightCorner.y, L.bottomLeftCorner.y, L.bottomRightCorner.y];
+      const e = sw / w, x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      this.retenirZone(sx + (x0 + x1) / 2 * e, sy + (y0 + y1) / 2 * e, Math.max(x1 - x0, y1 - y0) * e);
+    }
     return r && r.data;
   },
   /* Image sombre ou terne : on étire le contraste (du gris le plus sombre au plus clair) et on éclaircit les ombres.
@@ -1781,25 +1799,51 @@ const Camera = {
       d[i] = d[i + 1] = d[i + 2] = g;
     }
   },
+  /* Économie : une vignette de 32 × 18 points (presque gratuite) dit si l'image a bougé.
+     Si rien ne bouge et que toutes les façons de lire ont déjà été essayées sur cette image, on ne la relit plus
+     (sauf une fois de temps en temps) : c'est le cas le plus fréquent, téléphone posé et personne devant. */
+  vignette: null, calme: 0,
+  aBouge(v) {
+    const c = this.mini || (this.mini = document.createElement('canvas'));
+    if (c.width !== 32) { c.width = 32; c.height = 18; this.ctxMini = c.getContext('2d', { willReadFrequently: true }); }
+    this.ctxMini.drawImage(v, 0, 0, 32, 18);
+    const d = this.ctxMini.getImageData(0, 0, 32, 18).data, g = new Uint8Array(576), avant = this.vignette;
+    let bouges = 0;                                                  // points qui ont nettement changé
+    for (let i = 0, j = 0; j < 576; i += 4, j++) { g[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8; if (avant && Math.abs(g[j] - avant[j]) > 10) bouges++; }
+    this.vignette = g;
+    return !avant || bouges >= 2;
+  },
   async boucle(gen) {
     if (!this.actif || gen !== this.generation) return;      // une seule boucle à la fois
     const v = $('#video');
+    this.repos = false;
     try {
       if (v.readyState >= 2 && v.videoWidth) {
         this.vueA = Date.now();
+        this.calme = this.aBouge(v) ? 0 : this.calme + 1;
+        const essais = this.passes.length * (this.zoneQR ? 2 : 1) * 2;
+        this.repos = this.calme > essais && this.calme % 5 !== 0;   // image figée déjà lue sous tous les angles
         let txt = null;
-        try {
-          if (this.detecteur && this.tour % 2 === 0) {
+        if (!this.repos) try {
+          if (this.detecteur && this.tour % 3 !== 2) {
             this.tour++;
-            // le détecteur du téléphone peut rester bloqué : on ne l'attend pas plus d'une seconde
+            // le détecteur du téléphone (Android) est rapide : il passe 2 images sur 3, jsQR la 3e
+            // il peut rester bloqué : on ne l'attend pas plus d'une seconde
             const r = await Promise.race([this.detecteur.detect(v), new Promise(ok => setTimeout(() => ok(null), 1000))]);
-            txt = r && r[0] && r[0].rawValue;
+            const q = r && r[0];
+            if (q && q.rawValue) { txt = q.rawValue; const b = q.boundingBox; if (b) this.retenirZone(b.x + b.width / 2, b.y + b.height / 2, Math.max(b.width, b.height)); }
           } else if (window.jsQR) txt = this.lireJsQR(v);
         } catch (e) { try { if (window.jsQR) txt = this.lireJsQR(v); } catch (e2) {} }
         if (txt) this.lu(txt.trim());
       }
     } catch (e) { console.warn('Lecture de carte :', e); }     // une erreur ne doit jamais arrêter la caméra
-    setTimeout(() => requestAnimationFrame(() => this.boucle(gen)), this.delai());
+    // on attend une image neuve de la caméra (inutile de relire deux fois la même)
+    // (si la vidéo est cachée, le téléphone peut ne plus prévenir : au bout de 300 ms on continue quand même)
+    const suite = () => {
+      let fait = false; const go = () => { if (!fait) { fait = true; this.boucle(gen); } };
+      if (v.requestVideoFrameCallback) { v.requestVideoFrameCallback(go); setTimeout(go, 300); } else requestAnimationFrame(go);
+    };
+    setTimeout(suite, this.repos ? Math.max(200, this.delai()) : this.delai());
   },
   // Analyser une image coûte de la batterie : vite quand on attend une carte, lentement le reste du temps
   delai() {

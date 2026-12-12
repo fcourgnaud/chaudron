@@ -9,9 +9,14 @@
      X = grosse refonte, Y = nouvelle fonction, Z = petite correction
    ========================================================= */
 
-const VERSION = { numero: '7.1.0', date: '2026-12-08' };
+const VERSION = { numero: '7.2.0', date: '2026-12-12' };
 
 const HISTORIQUE = [
+  { numero: '7.2.0', date: '2026-12-12', nouveautes: [
+    "Lecture des cartes plus rapide : l'app retient où les joueurs montrent leurs cartes et regarde d'abord à cet endroit, en zoom.",
+    "Moins de batterie : quand rien ne bouge devant la caméra, l'app n'analyse presque plus l'image, et elle ne lit jamais deux fois la même image.",
+    "Sur Android, le lecteur de QR code intégré au téléphone (rapide et économe) travaille plus souvent.",
+  ]},
   { numero: '7.1.0', date: '2026-12-08', nouveautes: [
     "Les nouvelles cartes portent une adresse dans leur QR code : scannées avec l'appareil photo du téléphone, elles ouvrent l'app avec une page qui explique comment l'installer (iPhone ou Android).",
     "L'app lit les deux sortes de QR codes : les anciennes cartes (CHAUDRON-07) et les nouvelles (…/chaudron/?07).",
