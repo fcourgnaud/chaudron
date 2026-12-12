@@ -367,7 +367,7 @@ async function debutTour(avecRideau = true) {
     : `<b>${j.nom}</b> : cueille une carte, puis jette-en ${S.max > CONFIG.minBrassage ? CONFIG.minBrassage + ' à ' + S.max : S.max} dans l'ordre`;
   if (S.v5) {
     // écran « Au tour de… » : reste affiché jusqu'au bouton « Brasser »
-    await rideauBouton(`<div class="grand-titre">Au tour de ${j.nom}</div><div class="sous-titre grand">Demande une carte à une adversaire.<br>Si elle l'a, elle te la donne et pioche une carte.</div>`, 'Brasser');
+    await rideauBouton(`<div class="grand-titre">Au tour de ${j.nom}</div><div class="sous-titre grand">Demande une carte à une adversaire.<br>Si elle l'a, elle te la donne,<br>et tu lui donnes une carte de ta main en échange.</div>`, 'Brasser');
     parler('tour', { joueur: j.nom });
     return;
   }

@@ -9,9 +9,12 @@
      X = grosse refonte, Y = nouvelle fonction, Z = petite correction
    ========================================================= */
 
-const VERSION = { numero: '7.4.0', date: '2026-12-13' };
+const VERSION = { numero: '7.5.0', date: '2026-12-13' };
 
 const HISTORIQUE = [
+  { numero: '7.5.0', date: '2026-12-13', nouveautes: [
+    "Appel de carte : si l'adversaire a la carte, elle te la donne et tu lui donnes en échange une carte de ta main, au choix. Elle ne pioche plus, donc sa main reste à 4 cartes même si la pioche est vide.",
+  ]},
   { numero: '7.4.0', date: '2026-12-13', nouveautes: [
     "En partie, la caméra lit aussi vite que dans l'écran de test dès qu'une carte peut être montrée (y compris pour choisir un pouvoir).",
     "La vidéo cachée de la caméra a retrouvé une vraie taille : certains téléphones ralentissaient une vidéo minuscule.",
