@@ -64,7 +64,7 @@
       <button data-n="1">1</button><button data-n="2" class="on">2</button><button data-n="3">3</button><button data-n="4">4</button>
     </div>
     <div class="liste-sorcieres" id="liste-sorcieres"></div>
-    <p class="aide" id="aide-nombre">De 2 à 4 sorcières : chacune sa recette secrète, une main de 4 cartes et un appel de carte à chaque tour. Seule : le principe de la Pleine Lune.</p>
+    <p class="aide" id="aide-nombre">De 2 à 4 sorcières : chacune sa recette secrète, dont elle connaît les familles dès le départ. Seule : le principe de la Pleine Lune.</p>
   </div>
 
   <div class="parchemin" id="prep-taille" hidden>
@@ -86,6 +86,8 @@
   <details class="parchemin options-jeu">
     <summary>Sortilèges · options de jeu</summary>
     <div class="contenu-options">
+    <label class="interrupteur"><input type="checkbox" id="opt-phase-table" checked><span><b>Phase de table</b><small>Avant chaque tour de table : 1 minute d'échanges à la criée (2 à 4 sorcières)</small></span></label>
+    <label class="interrupteur"><input type="checkbox" id="opt-recette4"><span><b>Recettes de 4 ingrédients</b><small>Main de 5 cartes, on brasse 4 cartes (2 à 4 sorcières)</small></span></label>
     <label class="interrupteur"><input type="checkbox" id="opt-expert"><span><b>Mode expert</b><small>Les réponses sont mélangées</small></span></label>
     <label class="interrupteur"><input type="checkbox" id="opt-voix" checked><span><b>Voix du chaudron</b><small id="voix-info">Recherche des voix enregistrées…</small></span></label>
     <label class="interrupteur"><input type="checkbox" id="opt-musique" checked><span><b>Musique</b><small id="musique-info">Musique de fond</small></span></label>
@@ -200,6 +202,18 @@
       <li>Gardez de la place au centre pour les <b>cartes visibles</b>, et à côté pour la <b>défausse commune</b>.</li>
     </ol>
 
+    <h4>Ce que tu sais au départ</h4>
+    <p>En début de manche, le téléphone passe de main en main et montre à chacune, en secret, les <b>familles de sa recette</b>. Note-les dans ton grimoire (le 📖 permet de les revoir).</p>
+    <ul>
+      <li><b>Apprentie :</b> les familles, dans l'ordre (ex. Plante, puis Étoile, puis Os).</li>
+      <li><b>Sorcière :</b> les familles, sans leur place.</li>
+      <li><b>Archimage :</b> toutes les familles sauf une, sans leur place.</li>
+    </ul>
+    <p>Tu sais donc ce que tu cherches dès le premier tour. Le brassage sert à trouver <b>quel</b> ingrédient de la famille est le bon, et sa place.</p>
+
+    <h4>La phase de table (option)</h4>
+    <p>Avant chaque tour de table, l'app lance un <b>sablier d'une minute</b>. Toutes les sorcières échangent en même temps, à la criée : on n'annonce que des <b>familles</b> (« J'échange une Étoile contre un Liquide ! »), jamais le nom d'un ingrédient, et on a le droit de mentir. Chacune fait au plus <b>2 échanges</b>, une carte contre une, face cachée, et les deux doivent être d'accord.</p>
+
     <div class="regles-tour">
       <h4>Ton tour, en 5 étapes</h4>
       <div class="etape"><span class="num">1</span><div><b>Prends une carte.</b> <i>Appel :</i> demande une carte à une adversaire ; elle l'a ? Elle te la donne, et tu lui donnes en échange une carte de ta main (au choix). Sinon, tu pioches. <i>Ou</i> prends une <b>carte visible</b> du centre. <i>Ou</i> pioche sans rien révéler.</div></div>
@@ -251,6 +265,8 @@
       <dt>Chat noir</dt><dd>échange une carte au hasard avec une adversaire</dd>
     </dl>
 
+    <p class="regles-note"><b>Option « Recettes de 4 ingrédients » :</b> la main passe à 5 cartes et on brasse 4 cartes.</p>
+
     <p class="regles-fin"><b>Fin de manche.</b> Brasse ta recette exacte, dans l'ordre, et tu gagnes la manche. On ramasse toutes les cartes, on mélange, chacune repioche 4 cartes, et le chaudron prépare de nouvelles recettes. La première à <b>2 manches</b> remporte le concours.</p>
   </div>
 </div>
@@ -268,6 +284,7 @@
       <span><img src="images/rep-oeil.png" alt=""> autre recette</span>
       <span><img src="images/rep-pschitt.png" alt=""> absent</span>
     </div>
+    <div class="revoir-indice" id="revoir-indice" hidden></div>
     <div class="legende-fumees" id="legende-fumees"></div>
     <div class="journal" id="journal"></div>
   </div>

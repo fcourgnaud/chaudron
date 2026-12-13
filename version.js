@@ -9,9 +9,15 @@
      X = grosse refonte, Y = nouvelle fonction, Z = petite correction
    ========================================================= */
 
-const VERSION = { numero: '7.8.0', date: '2026-12-13' };
+const VERSION = { numero: '8.0.0', date: '2026-12-13' };
 
 const HISTORIQUE = [
+  { numero: '8.0.0', date: '2026-12-13', nouveautes: [
+    "De 2 à 4 sorcières : en début de manche, chacune découvre en secret les familles de sa recette. Apprentie : dans l'ordre. Sorcière : sans l'ordre. Archimage : toutes sauf une.",
+    "Le secret se revoit à tout moment dans le grimoire (📖).",
+    "Nouvelle option « Phase de table » : avant chaque tour de table, un sablier d'une minute pour échanger à la criée (on n'annonce que des familles).",
+    "Nouvelle option « Recettes de 4 ingrédients » : main de 5 cartes, on brasse 4 cartes.",
+  ]},
   { numero: '7.8.0', date: '2026-12-13', nouveautes: [
     "Aperçu de la caméra dans la case à scanner : il remplit toujours la case. Avant, sur certains téléphones, il apparaissait parfois en petit au milieu de la carte.",
   ]},

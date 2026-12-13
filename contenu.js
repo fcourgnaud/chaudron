@@ -20,6 +20,7 @@ const CONFIG = {
   voixHauteur: 0.55,          // 0 (grave) à 2 (aigu)
   dureeRideau: 1800,
   dureeRappelGauche: 3500,    // durée du rappel « défaussez, puis passez une carte à gauche » (ms, touche pour passer)          // durée des écrans "Au tour de..." (ms)
+  dureePhaseTable: 60,        // phase de table : durée du sablier des échanges à la criée (secondes)
   dureeApercuCarte: 1200,     // durée d'affichage en grand d'une carte qu'on vient de jeter (ms)
 
   // Voix enregistrées : fichiers mp3 dans le dossier "voix" (voir VOIX plus bas).
@@ -60,10 +61,15 @@ const MANCHES = [
 ];
 // Manches du Concours à plusieurs (règles v5 : une recette secrète par sorcière)
 // Règles de 2 à 4 sorcières (v6) : main de 4 cartes, appel de carte, on brasse toujours 3 cartes.
+// indice = ce que chaque sorcière sait de sa recette au début de la manche (8.0.0) :
+//   'ordre'    : les familles de sa recette, dans l'ordre
+//   'desordre' : les familles de sa recette, sans leur place
+//   'moins1'   : toutes les familles sauf une, sans leur place
+// L'option « Recettes de 4 ingrédients » passe la taille à 4 (main de 5 cartes).
 const MANCHES_V5 = [
-  { nom: 'Apprentie', taille: 3, expert: false },
-  { nom: 'Sorcière',  taille: 3, expert: false },
-  { nom: 'Archimage', taille: 3, expert: false },
+  { nom: 'Apprentie', taille: 3, expert: false, indice: 'ordre' },
+  { nom: 'Sorcière',  taille: 3, expert: false, indice: 'desordre' },
+  { nom: 'Archimage', taille: 3, expert: false, indice: 'moins1' },
 ];
 
 // Les icônes sont dans le dossier images/ (fam-plantes.png, etc. ; à défaut l'app prend le .svg du même nom)

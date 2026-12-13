@@ -187,6 +187,7 @@ choix('#choix-nombre', 'n', v => { R.nb = +v; majSaisieSorcieres(); majPrepTaill
 // seule, on joue avec le principe de la Pleine Lune : on choisit la taille de la recette
 function majPrepTaille() { $('#prep-taille').hidden = !(R.mode === 'lune' || R.nb === 1); }
 choix('#choix-taille', 't', v => { R.taille = +v; majFamilles(); });
+$('#opt-recette4').onchange = () => majFamilles();   // 4 ingrédients : il faut parfois plus de familles
 
 /* Familles en jeu : on choisit les familles d'ingrédients de la partie.
    Il en faut assez pour les recettes (sans ingrédient en commun) et les 2 ingrédients instables. */
@@ -194,7 +195,7 @@ function minFamilles() {
   const parFamille = 4;
   let besoin;
   if (R.mode === 'lune' || R.nb === 1) besoin = R.taille + 2;
-  else if (R.nb > 1) besoin = R.nb * Math.max(...MANCHES_V5.map(m => m.taille)) + 2;
+  else if (R.nb > 1) besoin = R.nb * (($('#opt-recette4') || {}).checked ? 4 : Math.max(...MANCHES_V5.map(m => m.taille))) + 2;
   else besoin = Math.max(...MANCHES.map(m => m.taille)) + 2;
   return Math.max(2, Math.ceil(besoin / parFamille));
 }
@@ -295,7 +296,11 @@ function demarrerPartie() {
   // Règles v5 : Concours à 2, 3 ou 4 sorcières, chacune sa recette secrète. Le solo et la Pleine Lune gardent les anciennes règles.
   S.v5 = S.mode === 'concours' && S.joueurs.length > 1;
   S.expertChoisi = S.expert;
-  S.joueurs.forEach(j => { j.recette = []; j.absents = new Set(); j.malPlaces = {}; });
+  S.recette4 = S.v5 && $('#opt-recette4').checked;      // option : recettes de 4 ingrédients
+  S.main = S.recette4 ? 5 : 4;                           // nombre de cartes en main
+  S.phaseTable = S.v5 && $('#opt-phase-table').checked;
+  S.joueurs.forEach(j => { j.recette = []; j.absents = new Set(); j.malPlaces = {}; j.indice = null; });
+  majRevoirIndice();
   montrer('ecran-jeu'); Perso.repos();
   remplirEtagere(); remplirLegendeFumees(); prechargerCartes();
   if ($('#opt-ambiance').checked) Ambiance.demarrer(); majBoutonAmbiance();
@@ -308,7 +313,7 @@ function demarrerPartie() {
 
 async function nouvelleManche(premiere) {
   Musique.piste(S.mode === 'lune' ? 'lune' : 'manche' + (S.manche + 1));   // la musique de cette manche
-  const taille = S.mode === 'lune' ? R.taille : (S.v5 ? MANCHES_V5 : MANCHES)[S.manche].taille;
+  const taille = S.mode === 'lune' ? R.taille : S.v5 ? (S.recette4 ? 4 : MANCHES_V5[S.manche].taille) : MANCHES[S.manche].taille;
   const tirage = melanger(INGREDIENTS.filter(i => S.familles.includes(i.fam)).map(i => i.n));
   S.recette = tirage.slice(0, taille);
   let reste = tirage.slice(taille);
@@ -340,7 +345,7 @@ async function nouvelleManche(premiere) {
     return;
   }
   const m = (S.v5 ? MANCHES_V5 : MANCHES)[S.manche];
-  const sous = S.v5 ? `Chacune sa recette secrète · main de 4 cartes · ${taille} ingrédients${S.expert ? ' · mode expert' : ''}` : `${taille} ingrédients · l'ordre compte`;
+  const sous = S.v5 ? `Chacune sa recette secrète · main de ${S.main} cartes · ${taille} ingrédients${S.expert ? ' · mode expert' : ''}` : `${taille} ingrédients · l'ordre compte`;
   if (S.v5) await rideau(`<div class="grand-titre">Manche ${S.manche + 1} · ${m.nom}</div><div class="sous-titre grand">${sous}</div>`, CONFIG.dureeRideau + 700);
   else await rideau(`<div class="icone">${'🔥'.repeat(S.manche + 1)}</div><div class="petit-titre">Manche ${S.manche + 1}</div><div class="grand-titre">${m.nom}</div><div class="sous-titre">${sous}</div>`, CONFIG.dureeRideau + 600);
   if (premiere && S.v5) {
@@ -354,6 +359,9 @@ async function nouvelleManche(premiere) {
   await parler('manche', { manche: S.v5 ? (taille === 4 ? 'Sorcière' : taille === 3 ? 'Apprentie' : m.nom) : m.nom, n: taille });
   S.toursDepuisMarche = 0;
   if (S.joueurs.length > 1 && !S.v5) await distribuerSecrets();
+  if (S.v5) await distribuerIndices(m.indice);          // chacune découvre en secret les familles de sa recette
+  S.toursRonde = 0;
+  if (S.phaseTable) await phaseDeTable();
   await debutTour(S.v5);              // règles de 2 à 4 : le rideau rappelle l'appel de carte dès le premier tour
 }
 
@@ -363,7 +371,7 @@ async function debutTour(avecRideau = true) {
   if (S.v5) { S.recette = j.recette; S.absents = j.absents; S.malPlaces = j.malPlaces; }
   S.brassage = []; S.phase = 'brassage';
   majSorcieres(); majPlateau(); majPouvoirs(); majActions('brassage');
-  $('#consigne').innerHTML = S.v5 ? `<b>${j.nom}</b> : fais ton appel de carte, puis jette 3 cartes dans l'ordre`
+  $('#consigne').innerHTML = S.v5 ? `<b>${j.nom}</b> : fais ton appel de carte, puis jette ${S.max} cartes dans l'ordre`
     : `<b>${j.nom}</b> : cueille une carte, puis jette-en ${S.max > CONFIG.minBrassage ? CONFIG.minBrassage + ' à ' + S.max : S.max} dans l'ordre`;
   if (S.v5) {
     // écran « Au tour de… » : reste affiché jusqu'au bouton « Brasser »
@@ -396,6 +404,8 @@ async function tourSuivant() {
     j.passe = false; break;
   }
   colorerPotion(null);
+  // phase de table : après un tour de table complet, avant le tour suivant
+  if (S.v5 && S.phaseTable && ++S.toursRonde >= S.joueurs.length) { S.toursRonde = 0; await phaseDeTable(); }
   debutTour(true);
 }
 $('#btn-suivant').onclick = tourSuivant;
@@ -568,7 +578,7 @@ async function finDuBrassage() {
     // ⏳ Sablier : on défausse, on refait sa main, puis on brasse une seconde fois
     S.sablier = false;
     const def = cartesADefausser();
-    await rideauBouton(`<div class="grand-titre">⏳ Sablier · ${def.length ? 'Défausse' : 'Rien à défausser'}</div>${def.length ? cartesVisuels(def) : ''}<div class="sous-titre grand">Refais ta main à 4 cartes, puis brasse une seconde fois.</div>`, 'Brasser');
+    await rideauBouton(`<div class="grand-titre">⏳ Sablier · ${def.length ? 'Défausse' : 'Rien à défausser'}</div>${def.length ? cartesVisuels(def) : ''}<div class="sous-titre grand">Refais ta main à ${S.main} cartes, puis brasse une seconde fois.</div>`, 'Brasser');
     S.brassage = []; S.phase = 'brassage'; colorerPotion(null);
     majPlateau(); majActions('brassage');
     return;
@@ -582,7 +592,7 @@ async function finDuBrassage() {
   S.phase = 'suite';
   majActions('suite'); majPouvoirs();
   const def = S.v5 ? cartesADefausser() : [];
-  $('#consigne').innerHTML = S.v5 ? (def.length ? `Défausse : <b>${def.map(n => ING(n).nom).join(', ')}</b>, puis refais ta main à 4 cartes.` : 'Rien à défausser : refais ta main à 4 cartes.')
+  $('#consigne').innerHTML = S.v5 ? (def.length ? `Défausse : <b>${def.map(n => ING(n).nom).join(', ')}</b>, puis refais ta main à ${S.main} cartes.` : `Rien à défausser : refais ta main à ${S.main} cartes.`)
     : S.joueurs.length > 1 ? 'Notez la réponse dans vos grimoires…' : 'Note la réponse dans ton grimoire…';
 }
 
@@ -643,6 +653,73 @@ async function distribuerSecrets() {
   }
   fermerFenetre();
   await parler('secrets');
+}
+
+/* ---------- 8.0.0 : CE QUE CHAQUE SORCIÈRE SAIT AU DÉPART ----------
+   Le téléphone passe de main en main : chacune voit en secret les familles de sa recette
+   (dans l'ordre, sans l'ordre, ou toutes sauf une, selon la manche). */
+function indiceDe(j, sorte) {
+  const fams = j.recette.map(n => ING(n).fam);
+  if (sorte === 'ordre') return { titre: 'Ta recette, dans l\'ordre', fams, numeros: true,
+    note: 'Tu connais la famille de chaque place. Reste à trouver le bon ingrédient de chaque famille.' };
+  if (sorte === 'moins1') return { titre: `${fams.length - 1} familles de ta recette`, fams: melanger(fams).slice(1), numeros: false,
+    note: `Il en manque une, et tu ne connais pas leur place.` };
+  return { titre: 'Les familles de ta recette', fams: melanger(fams), numeros: false, note: 'Elles sont dans le désordre : à toi de trouver leur place.' };
+}
+const indiceHTML = ind => `<p class="secret-titre">${ind.titre}</p>
+  <div class="indice-familles">${ind.fams.map((f, i) => `<div class="indice-fam" style="--c:${couleurFamille(f)}">${ind.numeros ? `<span class="indice-num">${i + 1}</span>` : ''}<img src="${imgFamille(f)}" alt=""><b>${FAMILLES[f].nom}</b></div>`).join('')}</div>
+  <p><small>${ind.note} Note-le en secret dans ton grimoire.</small></p>`;
+async function distribuerIndices(sorte) {
+  for (const j of S.joueurs) {
+    j.indice = indiceDe(j, sorte);
+    await fenetreBouton(`<p style="font-size:2.6rem;margin:0">🤫</p><h2>Le secret de ${j.nom}</h2>
+      <p>Donne le téléphone à <b>${j.nom}</b>. Les autres sorcières détournent les yeux.</p>`, `Je suis ${j.nom}`, true);
+    await fenetreBouton(indiceHTML(j.indice), "C'est noté", true);
+  }
+  fermerFenetre();
+  majRevoirIndice();
+}
+// dans le grimoire : revoir son indice en secret
+function majRevoirIndice() {
+  const box = $('#revoir-indice'); if (!box) return;
+  box.hidden = !(S && S.v5);
+  if (box.hidden) return;
+  box.innerHTML = `<b>🤫 Revoir mon secret</b><div>${S.joueurs.map((j, k) => `<button class="bouton-pouvoir" data-k="${k}">${j.nom}</button>`).join('')}</div>`;
+  box.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => {
+    const j = S.joueurs[+b.dataset.k]; if (!j.indice) return;
+    fermerTiroirs();
+    await fenetreBouton(`<h2>Le secret de ${j.nom}</h2><p>Les autres sorcières détournent les yeux.</p>`, `Je suis ${j.nom}`, true);
+    await fenetreBouton(indiceHTML(j.indice), 'Fermer', true);
+    fermerFenetre();
+  });
+}
+
+/* ---------- 8.0.0 : LA PHASE DE TABLE ----------
+   Avant chaque tour de table : un sablier, et tout le monde échange en même temps, à la criée. */
+function phaseDeTable() {
+  if (horsPartie()) return new Promise(() => {});
+  return new Promise(r => {
+    const duree = CONFIG.dureePhaseTable, n = Partie.numero, debut = Date.now();
+    $('#rideau-contenu').innerHTML = `<div class="icone">⏳</div><div class="petit-titre">Phase de table</div><div class="grand-titre">La criée</div>
+      <div class="chrono-table" id="chrono-table">${duree}</div>
+      <div class="sous-titre">Tout le monde en même temps : n'annoncez que des <b>familles</b>, jamais un ingrédient (mentir est permis).<br>Au plus <b>2 échanges</b> chacune, une carte contre une, face cachée.</div>
+      <div class="actions"><button class="bouton-or" id="rideau-ok">C'est fini</button></div>`;
+    $('#rideau').classList.add('visible'); $('#rideau').onclick = null;
+    let fini = false;
+    const fin = () => {
+      if (fini) return; fini = true; clearInterval(t);
+      $('#rideau').classList.remove('visible');
+      setTimeout(() => { if (n === Partie.numero) r(); }, 300);
+    };
+    const t = setInterval(() => {
+      if (n !== Partie.numero) { clearInterval(t); return; }
+      const reste = Math.max(0, duree - Math.floor((Date.now() - debut) / 1000));
+      const c = $('#chrono-table'); if (c) { c.textContent = reste; c.classList.toggle('presque', reste <= 10); }
+      if (reste > 0 && reste <= 3) Sons.jouer('scan');
+      if (reste === 0) { Sons.jouer('sifflement'); fin(); }
+    }, 1000);
+    $('#rideau-ok').onclick = e => { e.stopPropagation(); fin(); };
+  });
 }
 
 /* ---------- RÈGLES V5 : à la fin de chaque tour, défausse puis tout le monde passe une carte à gauche ---------- */

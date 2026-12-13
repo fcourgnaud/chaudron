@@ -1185,3 +1185,18 @@ html.eco #bulles-magiques { display: none; }
 .oeil.dans-emplacement video { position: absolute; max-width: none; max-height: none; object-fit: fill; transform: scaleX(-1); opacity: 1; }
 .oeil.dans-emplacement::after { content: attr(data-num); position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; z-index: 1;
   font-family: var(--police-titre); font-size: 1.1rem; line-height: 1; color: #fff3d6; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+
+/* --- 8.0.0 : les familles de sa recette, montrées en secret --- */
+.indice-familles { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 6px; }
+.indice-fam { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 70px; padding: 10px 2px 8px; border-radius: 12px;
+  background: rgba(22, 5, 11, .6); box-shadow: 0 0 0 2px var(--c), 0 0 14px color-mix(in srgb, var(--c) 45%, transparent); }
+.indice-fam img { width: 46px; height: 46px; object-fit: contain; }
+.indice-fam b { font-family: var(--police-ui); font-size: .64rem; letter-spacing: .04em; color: #fff3d6; }
+.indice-num { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--ambre-bouton, #e9b866); color: #3a0d0a; font-family: var(--police-ui); font-weight: 700; font-size: .8rem; box-shadow: 0 2px 4px #0008; }
+.revoir-indice { margin: 10px 0; display: grid; gap: 6px; }
+.revoir-indice div { display: flex; flex-wrap: wrap; gap: 6px; }
+/* --- 8.0.0 : la phase de table --- */
+.chrono-table { font-family: var(--police-titre); font-size: 4.5rem; line-height: 1; margin: 10px 0; color: #fff3d6; text-shadow: 0 0 18px rgba(240, 138, 44, .7); }
+.chrono-table.presque { color: #ffb27a; animation: chrono-bat 1s ease-in-out infinite; }
+@keyframes chrono-bat { 50% { transform: scale(1.12); } }
