@@ -9,9 +9,12 @@
      X = grosse refonte, Y = nouvelle fonction, Z = petite correction
    ========================================================= */
 
-const VERSION = { numero: '7.6.0', date: '2026-12-13' };
+const VERSION = { numero: '7.7.0', date: '2026-12-13' };
 
 const HISTORIQUE = [
+  { numero: '7.7.0', date: '2026-12-13', nouveautes: [
+    "Une carte qui a reçu une croix rouge ne peut plus être scannée pendant la manche : le chaudron le dit (« Croix rouge ! Celui-là, je l'ai déjà recraché… »).",
+  ]},
   { numero: '7.6.0', date: '2026-12-13', nouveautes: [
     "La caméra s'affiche dans l'emplacement de la carte à scanner : dans la 1 pour la première carte, puis dans la 2, puis dans la 3.",
     "En partie, la caméra a exactement les mêmes réglages que l'écran de test des QR codes (avant, une erreur la faisait lire au ralenti pendant toute la partie).",

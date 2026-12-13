@@ -409,6 +409,11 @@ function ajouterIngredient(n) {
   if (S.phase !== 'brassage') return;
   if (!enJeu(n)) { parler('horsJeu'); return; }
   if (S.brassage.includes(n)) { parler('doublon'); return; }
+  // une carte à croix rouge (déjà refusée cette manche) ne peut plus être jetée dans le chaudron
+  if (S.defausse && S.defausse.has(n)) {
+    if (S.refus !== n || Date.now() - (S.refusA || 0) > 6000) { Sons.jouer('pschitt'); parler('dejaRecrache'); }
+    S.refus = n; S.refusA = Date.now(); return;
+  }
   if (S.brassage.length >= S.max) return;
   S.brassage.push(n);
   Sons.jouer('scan');
