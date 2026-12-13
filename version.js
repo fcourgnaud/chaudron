@@ -9,9 +9,14 @@
      X = grosse refonte, Y = nouvelle fonction, Z = petite correction
    ========================================================= */
 
-const VERSION = { numero: '8.0.0', date: '2026-12-13' };
+const VERSION = { numero: '8.1.0', date: '2026-12-13' };
 
 const HISTORIQUE = [
+  { numero: '8.1.0', date: '2026-12-13', nouveautes: [
+    "De 2 à 4 sorcières : plus de couleur de fumée après un brassage (on connaît déjà les familles de sa recette).",
+    "Plus d'appel de carte : en début de tour, on prend une carte visible au centre ou on pioche. Les échanges se font pendant la phase de table.",
+    "Amulette de suie : elle protège maintenant d'une explosion (le téléphone la propose quand le chaudron explose).",
+  ]},
   { numero: '8.0.0', date: '2026-12-13', nouveautes: [
     "De 2 à 4 sorcières : en début de manche, chacune découvre en secret les familles de sa recette. Apprentie : dans l'ordre. Sorcière : sans l'ordre. Archimage : toutes sauf une.",
     "Le secret se revoit à tout moment dans le grimoire (📖).",

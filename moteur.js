@@ -362,7 +362,7 @@ async function nouvelleManche(premiere) {
   if (S.v5) await distribuerIndices(m.indice);          // chacune découvre en secret les familles de sa recette
   S.toursRonde = 0;
   if (S.phaseTable) await phaseDeTable();
-  await debutTour(S.v5);              // règles de 2 à 4 : le rideau rappelle l'appel de carte dès le premier tour
+  await debutTour(S.v5);              // règles de 2 à 4 : le rideau « Au tour de… » dès le premier tour
 }
 
 async function debutTour(avecRideau = true) {
@@ -371,11 +371,11 @@ async function debutTour(avecRideau = true) {
   if (S.v5) { S.recette = j.recette; S.absents = j.absents; S.malPlaces = j.malPlaces; }
   S.brassage = []; S.phase = 'brassage';
   majSorcieres(); majPlateau(); majPouvoirs(); majActions('brassage');
-  $('#consigne').innerHTML = S.v5 ? `<b>${j.nom}</b> : fais ton appel de carte, puis jette ${S.max} cartes dans l'ordre`
+  $('#consigne').innerHTML = S.v5 ? `<b>${j.nom}</b> : prends une carte (centre ou pioche), puis jette ${S.max} cartes dans l'ordre`
     : `<b>${j.nom}</b> : cueille une carte, puis jette-en ${S.max > CONFIG.minBrassage ? CONFIG.minBrassage + ' à ' + S.max : S.max} dans l'ordre`;
   if (S.v5) {
     // écran « Au tour de… » : reste affiché jusqu'au bouton « Brasser »
-    await rideauBouton(`<div class="grand-titre">Au tour de ${j.nom}</div><div class="sous-titre grand">Demande une carte à une adversaire.<br>Si elle l'a, elle te la donne,<br>et tu lui donnes une carte de ta main en échange.</div>`, 'Brasser');
+    await rideauBouton(`<div class="grand-titre">Au tour de ${j.nom}</div><div class="sous-titre grand">Prends une carte visible au centre,<br>ou pioche.</div>`, 'Brasser');
     parler('tour', { joueur: j.nom });
     return;
   }
@@ -483,7 +483,8 @@ async function brasser() {
     S.instables.forEach(n => S.defausse && S.defausse.add(n));
     await parler('explosion', { a, b });
     if (S.mode === 'concours') {
-      if (j.pouvoirs.includes('amulette') && !j.utilises.has('amulette')) { j.utilises.add('amulette'); await parler('protege', { joueur: j.nom }); }
+      if (S.v5 && S.pouvoirsPartie.includes('amulette') && await fenetreOuiNon(`<h2>🧿 Amulette de suie ?</h2><p>${j.nom}, as-tu l'Amulette de suie devant toi ? Si tu la joues (puis la défausses), tu ne passes pas ton prochain tour.</p>`)) await parler('protege', { joueur: j.nom });
+      else if (!S.v5 && j.pouvoirs.includes('amulette') && !j.utilises.has('amulette')) { j.utilises.add('amulette'); await parler('protege', { joueur: j.nom }); }
       else j.passe = true;
       majSorcieres();
     }
@@ -509,15 +510,15 @@ async function brasser() {
   // les cartes à défausser (croix rouge) ne peuvent plus être choisies avec la main pendant cette manche
   if ((S.v5 || S.mode === 'lune') && !secret) ids.forEach((n, i) => { if (res[i] === 'pschitt') S.defausse.add(n); });
   if (S.v5) {
-    await jouerReponses(res, secret);                       // chaque son avec son icône…
-    colorerPotion(couleur, secret ? '' : texteFumee); Fumee.bouffee(couleur, 70);   // …puis la fumée : une famille qui manque à sa recette
+    await jouerReponses(res, secret);                       // chaque son avec son icône (8.1.0 : plus de couleur de fumée)
+    if (gagne) { colorerPotion(couleur, texteFumee); Fumee.bouffee(couleur, 70); }
   } else {
     colorerPotion(couleur, secret ? '' : texteFumee); Fumee.bouffee(couleur, 70);
     await jouerReponses(res, secret);
   }
 
   await attendre(CONFIG.pauseApresSons);          // un temps de silence avant que le chaudron parle
-  ajouterJournal(secret ? { qui: j.nom, secret: true } : { qui: S.mode === 'concours' ? j.nom : `Essai ${S.essais}`, ids, res, couleur, texteFumee, expert: S.expert });
+  ajouterJournal(secret ? { qui: j.nom, secret: true } : { qui: S.mode === 'concours' ? j.nom : `Essai ${S.essais}`, ids, res, couleur: S.v5 ? null : couleur, texteFumee: S.v5 ? '' : texteFumee, expert: S.expert });
 
   if (secret) { S.secret = false; colorerPotion(null); fermerFenetre(); majPlateau(); }
   if (gagne) return victoireManche();
@@ -875,7 +876,7 @@ const Pouvoirs = {
   scannerV6(p) {
     Sons.jouer('scan');
     if (!S.pouvoirsPartie.includes(p.id)) return this.message(p, "Ce pouvoir n'est pas dans la pioche de cette partie.");
-    if (p.id === 'amulette') return this.message(p, "Elle se joue quand on te demande une carte : montre-la, l'appel est refusé. Pas besoin de la scanner.");
+    if (p.id === 'amulette') return this.message(p, "Elle se joue quand ton chaudron explose : le téléphone te la proposera. Pas besoin de la scanner.");
     if (S.pouvoirCeTour) return this.message(p, 'Un seul pouvoir par tour.');
     if (S.phase !== 'brassage' || S.brassage.length) return this.message(p, 'Un pouvoir se joue au début du tour, avant de jeter ses cartes.');
     S.pouvoirCeTour = true;
@@ -1098,6 +1099,7 @@ function majJournal() {
 }
 
 function remplirLegendeFumees() {
+  $('#legende-fumees').hidden = !!S.v5;            // 8.1.0 : plus de couleurs de fumée de 2 à 4 sorcières
   $('#legende-fumees').innerHTML = Object.entries(FAMILLES).filter(([id]) => S.familles.includes(id)).map(([id, f]) => `<span style="--c:${couleurFamille(id)}">${f.nom}</span>`).join('') +
     `<span style="--c:${varCSS('--fumee-complete')}">Toutes là</span>`;
 }

@@ -60,7 +60,7 @@ const MANCHES = [
   { nom: 'Archimage', taille: 5 },
 ];
 // Manches du Concours à plusieurs (règles v5 : une recette secrète par sorcière)
-// Règles de 2 à 4 sorcières (v6) : main de 4 cartes, appel de carte, on brasse toujours 3 cartes.
+// Règles de 2 à 4 sorcières : main de 4 cartes, on prend une carte (centre ou pioche), on brasse 3 cartes.
 // indice = ce que chaque sorcière sait de sa recette au début de la manche (8.0.0) :
 //   'ordre'    : les familles de sa recette, dans l'ordre
 //   'desordre' : les familles de sa recette, sans leur place
@@ -131,7 +131,7 @@ const POUVOIRS = [
   // et s'utilise une fois par tour au maximum, puis va à la défausse.
   { id: 'chouette', nom: 'Œil de chouette',   emoji: '🦉', app: true,  texte: "Ton brassage de ce tour est secret : tu écoutes les réponses, téléphone à l'oreille." },
   { id: 'serpent',  nom: 'Langue de serpent', emoji: '🐍', app: true,  texte: "Montre une carte au chaudron : il te chuchote si elle est dans ta recette, et à quelle place." },
-  { id: 'amulette', nom: 'Amulette de suie',  emoji: '🧿', app: false, texte: "Refuse un appel de carte. Joue-la quand une adversaire te demande une carte." },
+  { id: 'amulette', nom: 'Amulette de suie',  emoji: '🧿', app: false, texte: "Ton chaudron explose ? Joue-la : tu ne passes pas ton prochain tour." },
   { id: 'sablier',  nom: 'Sablier',           emoji: '⏳', app: true,  texte: "Après ton brassage, défausse et refais ta main, puis brasse une seconde fois." },
   { id: 'balai',    nom: 'Balai rapide',      emoji: '🧹', app: false, texte: "Pioche 2 cartes, garde-en une et défausse l'autre." },
   { id: 'chat',     nom: 'Chat noir',         emoji: '🐈‍⬛', app: false, texte: "Prends une carte au hasard dans la main d'une adversaire, puis donne-lui une carte de ta main." },
