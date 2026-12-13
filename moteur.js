@@ -893,7 +893,6 @@ function ajusterNoms() {
 function majPlateau() {
   $('#scene').classList.toggle('expert', !!S.expert);
   const box = $('#plateau');
-  if (box.contains($('#video'))) $('#oeil').prepend($('#video'));      // on sort la caméra avant de vider le plateau
   box.innerHTML = '';
   box.style.setProperty('--nb', S.max);
   for (let i = 0; i < S.max; i++) {
@@ -917,14 +916,53 @@ function majPlateau() {
   placerCamera();
 }
 
-/* Ce que voit la caméra s'affiche dans l'emplacement de la carte à scanner (1, puis 2, puis 3) */
+/* Ce que voit la caméra s'affiche dans l'emplacement de la carte à scanner (1, puis 2, puis 3).
+   7.8.0 : la vidéo ne change plus de place dans la page (sur certains téléphones, une vidéo déplacée
+   s'affichait en petit au milieu de la case). C'est le cadre de la caméra qui vient se poser sur la case,
+   et la taille de l'image est calculée à la main pour remplir la case. */
+const CadreCamera = {
+  cible: null, minuteur: null,
+  poser(el) {
+    const o = $('#oeil'), v = $('#video');
+    $$('#plateau .emplacement.camera').forEach(e => { if (e !== el) e.classList.remove('camera'); });
+    this.cible = el || null;
+    if (!el) {
+      clearInterval(this.minuteur); this.minuteur = null;
+      o.classList.remove('dans-emplacement'); o.removeAttribute('style'); o.removeAttribute('data-num');
+      if (v) v.removeAttribute('style');
+      return;
+    }
+    el.classList.add('camera');
+    o.classList.add('dans-emplacement');
+    o.dataset.num = (el.querySelector('.num') || el).textContent.trim();
+    this.ajuster();
+    if (!this.minuteur) this.minuteur = setInterval(() => this.ajuster(), 300);   // suit la case si la page bouge
+  },
+  ajuster() {
+    const el = this.cible; if (!el) return;
+    if (!el.isConnected) return this.poser(null);
+    const o = $('#oeil'), v = $('#video'), r = el.getBoundingClientRect();
+    if (!r.width || !r.height) { o.style.visibility = 'hidden'; return; }
+    o.style.left = r.left + 'px'; o.style.top = r.top + 'px';
+    o.style.width = r.width + 'px'; o.style.height = r.height + 'px'; o.style.visibility = '';
+    const lv = v.videoWidth, hv = v.videoHeight;
+    if (lv && hv) {                       // « remplir la case » calculé à la main (comme object-fit: cover)
+      const k = Math.max(r.width / lv, r.height / hv), w = Math.ceil(lv * k), h = Math.ceil(hv * k);
+      v.style.width = w + 'px'; v.style.height = h + 'px';
+      v.style.left = Math.round((r.width - w) / 2) + 'px'; v.style.top = Math.round((r.height - h) / 2) + 'px';
+    }
+  },
+};
+['resize', 'loadedmetadata'].forEach(ev => $('#video').addEventListener(ev, () => CadreCamera.ajuster()));
+window.addEventListener('resize', () => CadreCamera.ajuster());
+window.addEventListener('scroll', () => CadreCamera.ajuster(), true);
+
 function placerCamera() {
   const v = $('#video'); if (!v || Camera.test) return;
   const libre = Camera.actif && S.phase === 'brassage' && !S.question && S.brassage.length < S.max
     ? $$('#plateau .emplacement')[S.brassage.length] : null;
-  $$('#plateau .emplacement.camera').forEach(e => { if (e !== libre) e.classList.remove('camera'); });
-  if (libre) { libre.classList.add('camera'); if (v.parentElement !== libre) libre.prepend(v); }
-  else if (v.parentElement !== $('#oeil')) $('#oeil').prepend(v);
+  if (v.parentElement !== $('#oeil')) $('#oeil').prepend(v);
+  CadreCamera.poser(libre);
   if (Camera.actif && v.paused) v.play().catch(() => {});
 }
 
@@ -1745,7 +1783,7 @@ const Camera = {
       $('#consigne').innerHTML = 'Pas de caméra : touche ✋ pour choisir les ingrédients';
     }
   },
-  arreter() { this.actif = false; if (!this.test && $('#video') && $('#plateau').contains($('#video'))) { $('#oeil').prepend($('#video')); $$('#plateau .camera').forEach(e => e.classList.remove('camera')); } this.generation++; clearInterval(this.garde); this.garde = null; if (this.flux) this.flux.getTracks().forEach(t => t.stop()); this.flux = null; },
+  arreter() { this.actif = false; if (!this.test) CadreCamera.poser(null); this.generation++; clearInterval(this.garde); this.garde = null; if (this.flux) this.flux.getTracks().forEach(t => t.stop()); this.flux = null; },
   // La caméra peut s'arrêter toute seule (téléphone collé à l'oreille, appel, autre app…) : on la relance.
   surveiller() {
     clearInterval(this.garde);

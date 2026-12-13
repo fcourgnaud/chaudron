@@ -9,9 +9,12 @@
      X = grosse refonte, Y = nouvelle fonction, Z = petite correction
    ========================================================= */
 
-const VERSION = { numero: '7.7.0', date: '2026-12-13' };
+const VERSION = { numero: '7.8.0', date: '2026-12-13' };
 
 const HISTORIQUE = [
+  { numero: '7.8.0', date: '2026-12-13', nouveautes: [
+    "Aperçu de la caméra dans la case à scanner : il remplit toujours la case. Avant, sur certains téléphones, il apparaissait parfois en petit au milieu de la carte.",
+  ]},
   { numero: '7.7.0', date: '2026-12-13', nouveautes: [
     "Une carte qui a reçu une croix rouge ne peut plus être scannée pendant la manche : le chaudron le dit (« Croix rouge ! Celui-là, je l'ai déjà recraché… »).",
   ]},
