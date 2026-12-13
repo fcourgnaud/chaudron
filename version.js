@@ -9,9 +9,13 @@
      X = grosse refonte, Y = nouvelle fonction, Z = petite correction
    ========================================================= */
 
-const VERSION = { numero: '8.1.0', date: '2026-12-13' };
+const VERSION = { numero: '8.2.0', date: '2026-12-13' };
 
 const HISTORIQUE = [
+  { numero: '8.2.0', date: '2026-12-13', nouveautes: [
+    "Plus d'écran « Au tour de… » ni d'écran de défausse : le nom de la sorcière passe rapidement sur l'écran de jeu, et on peut scanner tout de suite.",
+    "Scanner une carte pendant que le chaudron parle lui coupe la parole, et la carte compte. Scannée juste après un brassage, elle passe au tour suivant et devient la 1re carte de la sorcière suivante.",
+  ]},
   { numero: '8.1.0', date: '2026-12-13', nouveautes: [
     "De 2 à 4 sorcières : plus de couleur de fumée après un brassage (on connaît déjà les familles de sa recette).",
     "Plus d'appel de carte : en début de tour, on prend une carte visible au centre ou on pioche. Les échanges se font pendant la phase de table.",

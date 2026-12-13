@@ -1200,3 +1200,10 @@ html.eco #bulles-magiques { display: none; }
 .chrono-table { font-family: var(--police-titre); font-size: 4.5rem; line-height: 1; margin: 10px 0; color: #fff3d6; text-shadow: 0 0 18px rgba(240, 138, 44, .7); }
 .chrono-table.presque { color: #ffb27a; animation: chrono-bat 1s ease-in-out infinite; }
 @keyframes chrono-bat { 50% { transform: scale(1.12); } }
+
+/* --- 8.2.0 : le nom de la sorcière du tour passe rapidement sur l'écran de jeu --- */
+.annonce-tour { position: fixed; left: 0; right: 0; top: 42%; z-index: 9; text-align: center; pointer-events: none; opacity: 0;
+  font-family: var(--police-titre); font-size: 3.2rem; line-height: 1; color: #fff3d6;
+  text-shadow: 0 0 18px rgba(240, 138, 44, .85), 0 2px 6px #000; }
+.annonce-tour.visible { animation: annonce-tour 1.6s ease forwards; }
+@keyframes annonce-tour { 0% { opacity: 0; transform: scale(.85); } 18% { opacity: 1; transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(1.04); } }

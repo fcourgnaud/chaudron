@@ -331,7 +331,7 @@ async function nouvelleManche(premiere) {
   majRappelInstables();
   S.max = taille;                       // autant d'emplacements que d'ingrédients dans la recette
   S.brassage = []; S.journal = []; S.absents = new Set(); S.malPlaces = {}; S.defausse = new Set();
-  S.essais = 0; S.phase = 'attente'; S.derniere = null;
+  S.essais = 0; S.phase = 'attente'; S.derniere = null; S.enAttente = null;
   S.secret = false; S.question = false; S.sablier = false;
   S.joueurs.forEach(j => { j.passe = false; j.eliminee = false; j.utilises = new Set(); j.fumee = null; });
   colorerPotion(null);
@@ -374,9 +374,10 @@ async function debutTour(avecRideau = true) {
   $('#consigne').innerHTML = S.v5 ? `<b>${j.nom}</b> : prends une carte (centre ou pioche), puis jette ${S.max} cartes dans l'ordre`
     : `<b>${j.nom}</b> : cueille une carte, puis jette-en ${S.max > CONFIG.minBrassage ? CONFIG.minBrassage + ' à ' + S.max : S.max} dans l'ordre`;
   if (S.v5) {
-    // écran « Au tour de… » : reste affiché jusqu'au bouton « Brasser »
-    await rideauBouton(`<div class="grand-titre">Au tour de ${j.nom}</div><div class="sous-titre grand">Prends une carte visible au centre,<br>ou pioche.</div>`, 'Brasser');
+    // 8.2.0 : plus d'écran « Au tour de… » : le nom passe rapidement sur l'écran de jeu, on peut scanner tout de suite
+    annoncerTour(j.nom);
     parler('tour', { joueur: j.nom });
+    if (S.enAttente) { const n = S.enAttente; S.enAttente = null; ajouterIngredient(n); }   // carte scannée pendant la transition
     return;
   }
   if (S.joueurs.length > 1) {
@@ -390,8 +391,8 @@ async function tourSuivant() {
   if (S.phase !== 'suite') return;          // évite un double appui sur « Au suivant »
   S.phase = 'transition'; majActions('aucune');
   // après un tour de table complet, le marché se refait
-  if (S.v5) await finDeTourV6();
-  else {
+  // 8.2.0 : plus d'écran de défausse (les croix rouges restent visibles sous les cartes)
+  if (!S.v5) {
     S.toursDepuisMarche = (S.toursDepuisMarche || 0) + 1;
     const enJeu = S.joueurs.filter(j => !j.eliminee).length;
     // marché retiré pour l'instant : plus de rappel « le marché se refait »
@@ -405,17 +406,31 @@ async function tourSuivant() {
   }
   colorerPotion(null);
   // phase de table : après un tour de table complet, avant le tour suivant
-  if (S.v5 && S.phaseTable && ++S.toursRonde >= S.joueurs.length) { S.toursRonde = 0; await phaseDeTable(); }
+  if (S.v5 && S.phaseTable && ++S.toursRonde >= S.joueurs.length) { S.toursRonde = 0; S.enAttente = null; await phaseDeTable(); }
   debutTour(true);
 }
 $('#btn-suivant').onclick = tourSuivant;
 
 /* ---------- 4. BRASSER : LE CŒUR DU JEU ---------- */
+// le nom de la sorcière du tour passe rapidement au milieu de l'écran de jeu (sans rien bloquer)
+function annoncerTour(nom) {
+  const a = $('#annonce-tour'); if (!a) return;
+  a.textContent = nom;
+  a.classList.remove('visible'); void a.offsetWidth; a.classList.add('visible');
+}
+
 function ajouterIngredient(n) {
   if (!ING(n)) return;
   Veille.activite();
   if (ecranDePassage()) return;              // rien ne se scanne pendant les écrans de passage
   if (S.question) return Pouvoirs.repondreSerpent(n);
+  // 8.2.0 : une carte scannée pendant que le chaudron parle lui coupe la parole et compte quand même
+  if (Parole.enCours > 0 && (S.phase === 'brassage' || S.phase === 'reponse' || S.phase === 'suite')) viderParole();
+  if (S.v5 && !$('#fenetre').classList.contains('visible')) {
+    // le chaudron finit de répondre (ou attend « Au suivant ») : la carte est gardée pour le tour suivant
+    if (S.phase === 'reponse') { if (!S.enAttente) S.enAttente = n; return; }
+    if (S.phase === 'suite') { if (!S.enAttente) { S.enAttente = n; tourSuivant(); } return; }
+  }
   if (S.phase !== 'brassage') return;
   if (!enJeu(n)) { parler('horsJeu'); return; }
   if (S.brassage.includes(n)) { parler('doublon'); return; }
@@ -592,6 +607,7 @@ async function finDuBrassage() {
   }
   S.phase = 'suite';
   majActions('suite'); majPouvoirs();
+  if (S.v5 && S.enAttente) { setTimeout(tourSuivant, 0); return; }   // la sorcière suivante a déjà scanné
   const def = S.v5 ? cartesADefausser() : [];
   $('#consigne').innerHTML = S.v5 ? (def.length ? `Défausse : <b>${def.map(n => ING(n).nom).join(', ')}</b>, puis refais ta main à ${S.main} cartes.` : `Rien à défausser : refais ta main à ${S.main} cartes.`)
     : S.joueurs.length > 1 ? 'Notez la réponse dans vos grimoires…' : 'Note la réponse dans ton grimoire…';
@@ -1541,6 +1557,10 @@ const Parole = { file: Promise.resolve(), finDerniere: 0, generation: 0, enCours
 // la main ne s'active que quand le chaudron a fini de parler
 function majMain() { const b = $('#btn-main'); if (b) b.disabled = !S.mainPossible || Parole.enCours > 0; }
 
+// attente pendant qu'une phrase est affichée sans voix : s'arrête si on coupe la parole (8.2.0)
+function attenteParole(ms, gen) {
+  return new Promise(r => { const fin = Date.now() + ms; const t = setInterval(() => { if (gen !== Parole.generation || Date.now() >= fin) { clearInterval(t); r(); } }, 100); });
+}
 function dire(texte, discret = false, fichier = null, posture = null) {
   const gen = Parole.generation;
   if (!discret) { Parole.enCours++; majMain(); }
@@ -1551,7 +1571,7 @@ function dire(texte, discret = false, fichier = null, posture = null) {
     if (gen !== Parole.generation) return;
     const p = $('#parole');
     if (!discret) { p.textContent = texte; p.classList.remove('nouvelle'); void p.offsetWidth; p.classList.add('nouvelle'); Perso.montrer(posture); }
-    if (!S.voix) await attendre(900 + texte.length * 30);
+    if (!S.voix) await attenteParole(900 + texte.length * 30, gen);   // coupée si on scanne une carte
     else {
       Musique.baisser(true);
       try { await parlerVraiment(texte, fichier); } finally { Musique.baisser(false); }
